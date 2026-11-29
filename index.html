@@ -35,7 +35,7 @@
         <a href="#" data-target="budget">Budget</a>
         <a href="#" data-target="investimenti">Investimenti</a>
         <a href="#" data-target="impostazioni">Impostazioni</a>
-        <a href="#" data-target="categorie-section">Categorie</a>
+        <a href="#" data-target="categorie-section">Categorie e progetti</a>
         <a href="#" data-target="info">Info</a>
     </div>
 </nav>
@@ -110,7 +110,7 @@
     <div id="overlayRicerca">
         <div class="input-group row search-period">
             <button class="navigation-arrow" type="button" id="indietro" aria-label="Periodo precedente">‹</button>
-            <input type="text" id="date-range">
+            <input type="text" id="date-range" aria-label="Periodo di ricerca dei movimenti">
             <button class="navigation-arrow" type="button" id="avanti" aria-label="Periodo successivo">›</button>
         </div>
         <div class="input-group">
@@ -183,7 +183,7 @@
 
     <div class="input-group row chart-period">
         <button class="navigation-arrow" type="button" id="indietroGraph" aria-label="Periodo precedente">‹</button>
-        <input type="text" id="date-range-graph">
+        <input type="text" id="date-range-graph" aria-label="Periodo dei grafici">
         <button class="navigation-arrow" type="button" id="avantiGraph" aria-label="Periodo successivo">›</button>
     </div>
 
@@ -228,10 +228,10 @@
     </div>
 
     <div id="budgetSearchOverlay" inert>
-        <div class="input-group row">
-            <button class="frecciaBtn" type="button" id="indietroBudget" aria-label="Mese precedente">&lt;</button>
+        <div class="input-group row budget-period">
+            <button class="navigation-arrow" type="button" id="indietroBudget" aria-label="Mese precedente">‹</button>
             <input type="text" id="date-range-budget" aria-label="Periodo dei budget" readonly>
-            <button class="frecciaBtn" type="button" id="avantiBudget" aria-label="Mese successivo">&gt;</button>
+            <button class="navigation-arrow" type="button" id="avantiBudget" aria-label="Mese successivo">›</button>
         </div>
         <div class="input-group budget-fields">
             <input type="text" id="budget-search-category" aria-label="Cerca categorie" placeholder="Cerca fra le tue categorie">
@@ -606,7 +606,7 @@
     </div>
     <div class="btn" id="android-download">
         <h3>App Android</h3>
-        <p id="android-apk-details">Versione 1.1.20</p>
+        <p id="android-apk-details">Versione 1.1.22</p>
         <a id="android-apk-link" href="./downloads/MoneyLog.apk" download="MoneyLog.apk">Scarica APK per Android</a>
     </div>
 
@@ -615,22 +615,6 @@
         <button id="btnDeleteData">Cancella tutto</button>
     </div>
 
-
-    <details class="btn" id="project-management">
-        <summary><h3>Gestisci progetti</h3></summary>
-        <ul id="project-management-list"></ul>
-    </details>
-    <dialog class="settings-confirm" id="project-delete-dialog" aria-labelledby="project-delete-title">
-        <h3 id="project-delete-title">Elimina progetto</h3>
-        <p id="project-delete-message"></p>
-        <p>I movimenti e le loro ricorrenze saranno conservati senza il progetto.
-            I budget collegati conserveranno la propria periodicità e conteggeranno tutte le uscite della categoria nel loro periodo.
-            Eventuali budget già presenti nella stessa categoria resteranno distinti.</p>
-        <form method="dialog" class="modal-actions">
-            <button value="cancel" autofocus>Annulla</button>
-            <button value="delete" class="btn-danger">Elimina</button>
-        </form>
-    </dialog>
 
     <div id="confirmModal" class="modal hidden">
         <div class="modal-content settings-confirm" role="dialog" aria-modal="true" aria-labelledby="delete-data-title">
@@ -649,15 +633,48 @@
 
 <!-- Pagina Gestisci Categorie //////////////////////////////////////////////////////////////-->
 <section id="categorie-section" class="page-section">
-    <div class="sticky-bar">
-        <h2>Le tue categorie</h2>
-        <input  type="text" id="ricerca-categorie" maxlength="25"  placeholder="Cerca fra le tue categorie">
-        <button id="addCategoriaBtn">Aggiungi categoria</button>
+    <div class="movimenti-tabs" role="tablist" aria-label="Categorie e progetti">
+        <button class="tab active" type="button" role="tab" id="categories-tab" aria-selected="true" aria-controls="categories-panel">Categorie</button>
+        <button class="tab" type="button" role="tab" id="projects-tab" aria-selected="false" aria-controls="projects-panel" tabindex="-1">Progetti</button>
     </div>
-    <div class="excel-container">
-        <div id="zero-categorie"></div>
-        <div id="gestione-categorie"></div>
+    <div id="category-project-panels">
+        <div id="categories-panel" role="tabpanel" aria-labelledby="categories-tab">
+            <div class="sticky-bar">
+                <input type="text" id="ricerca-categorie" maxlength="25" placeholder="Cerca fra le tue categorie">
+                <button id="addCategoriaBtn">Aggiungi categoria</button>
+            </div>
+            <div class="excel-container">
+                <div id="zero-categorie"></div>
+                <div id="gestione-categorie" class="category-project-list"></div>
+            </div>
+        </div>
+        <div id="projects-panel" role="tabpanel" aria-labelledby="projects-tab" inert>
+            <div id="project-management-list" class="category-project-list"></div>
+        </div>
     </div>
+    <dialog class="settings-confirm" id="project-edit-dialog" aria-labelledby="project-edit-title">
+        <h3 id="project-edit-title">Modifica progetto</h3>
+        <form>
+            <label for="project-edit-name">Nome del progetto</label>
+            <input type="text" id="project-edit-name" maxlength="60" required>
+            <p id="project-edit-error" role="alert" hidden></p>
+            <div class="modal-actions">
+                <button type="button" id="project-edit-cancel">Annulla</button>
+                <button type="submit">Salva</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="settings-confirm" id="project-delete-dialog" aria-labelledby="project-delete-title">
+        <h3 id="project-delete-title">Elimina progetto</h3>
+        <p id="project-delete-message"></p>
+        <p>I movimenti e le loro ricorrenze saranno conservati senza il progetto.
+            I budget collegati conserveranno la propria periodicità e conteggeranno tutte le uscite della categoria nel loro periodo.
+            Eventuali budget già presenti nella stessa categoria resteranno distinti.</p>
+        <form method="dialog" class="modal-actions">
+            <button value="cancel" autofocus>Annulla</button>
+            <button value="delete" class="btn-danger">Elimina</button>
+        </form>
+    </dialog>
     <dialog class="settings-confirm" id="category-color-dialog" aria-labelledby="category-color-title">
         <h3 id="category-color-title">Modifica categoria</h3>
         <form method="dialog">
@@ -696,7 +713,7 @@
 
         <ul class="info-list">
             <li><strong>Movimenti:</strong> registra entrate e uscite, anche ricorrenti. Per un nuovo movimento viene proposto l’ultimo conto idoneo usato, oppure il primo disponibile. Puoi cambiarlo o scegliere Nessun conto. In modifica resta selezionato il valore salvato. Nella Ricerca usa le frecce ‹ › per cambiare mese o il calendario per scegliere un intervallo. Puoi filtrare anche per categoria o importo.</li>
-            <li><strong>Grafici:</strong> usa le frecce ‹ › del calendario condiviso per cambiare mese, oppure seleziona un intervallo personalizzato. I grafici a torta ripartiscono entrate e uscite per categoria nell’intervallo selezionato. Il grafico a barre mostra l’andamento mensile dell’anno visualizzato nel calendario.</li>
+            <li><strong>Grafici:</strong> usa le frecce ‹ › del calendario condiviso per cambiare mese, oppure seleziona un intervallo personalizzato. I grafici a torta ripartiscono entrate e uscite per categoria nell’intervallo selezionato. Il grafico a barre mostra l’andamento mensile dell’anno visualizzato nel calendario. Le medie di entrate, uscite e bilancio sono calcolate sui mesi dell’anno visualizzato con almeno un movimento.</li>
             <li><strong>Budget:</strong> imposta un limite di spesa per categoria. Per seguire un viaggio o un’altra iniziativa, associa lo stesso progetto al budget e alle relative uscite. Un’uscita può contribuire sia al budget generale della categoria sia a quello del progetto, se rientra nel periodo di entrambi. Usa un periodo personalizzato per includere spese sostenute in mesi diversi. La barra di avanzamento cambia colore man mano che ti avvicini al limite.</li>
             <li><strong>Categorie:</strong> tocca il cerchio colorato accanto a una categoria per modificarne il nome e il colore nella stessa finestra, poi premi Salva. Per la categoria predefinita «Altro» puoi cambiare solo il colore. Puoi anche aggiungere, cercare ed eliminare categorie.</li>
             <li><strong>Investimenti:</strong> registra le posizioni, gestisci i piani ricorrenti e i conti in euro, trasferisci liquidità e consulta il patrimonio. Puoi anche consultare andamento e composizione delle posizioni ed esportare il portafoglio in CSV.
@@ -705,34 +722,44 @@
             <li><strong>Impostazioni:</strong> esporta il backup JSON per conservare i dati o trasferirli tra web e Android. Include movimenti, conti, trasferimenti, investimenti e piani ricorrenti. L’importazione integra i dati del backup con quelli già presenti sul dispositivo. Per consultare il riepilogo del portafoglio o lo storico di una posizione, usa le esportazioni CSV in Investimenti.</li>
         </ul>
         <dialog id="investment-guide" class="investment-dialog investment-guide" aria-labelledby="investment-guide-title">
-            <div class="investment-guide-heading">
-                <h3 id="investment-guide-title">Guida investimenti</h3>
+            <header class="investment-guide-heading">
+                <h3 id="investment-guide-title">Guida agli investimenti</h3>
                 <form method="dialog"><button autofocus>Chiudi</button></form>
-            </div>
-        <p>Apri <strong>Investimenti</strong> e premi il pulsante <strong>+</strong> per aggiungere un titolo. Dai un nome riconoscibile alla posizione, scegli il tipo di strumento e l’unità di quotazione.</p>
-        <ul>
-            <li><strong>Prezzo o valore quota.</strong> Inserisci il numero di quote e il prezzo unitario. Dieci quote acquistate in media a 95 € e quotate a 100 € valgono 1.000 € e mostrano un guadagno maturato di 50 €.</li>
-            <li><strong>Percentuale del nominale.</strong> Inserisci il nominale detenuto e digita la percentuale come numero. Un nominale di 1.000 € quotato al 98% si registra con quotazione 98 e vale 980 €.</li>
-            <li><strong>Controvalore da rendiconto.</strong> Inserisci il saldo totale del rendiconto e, se lo conosci, il capitale investito. Usa questa unità per un fondo pensione quando disponi del saldo ma non del numero di quote.</li>
-            <li><strong>Valuta e cambio.</strong> Indica la valuta della posizione. Per convertire in euro, inserisci quanti euro vale un’unità di valuta estera. Per esempio 0,92 significa che 1 USD vale 0,92 €.</li>
-            <li><strong>Carico e risultato maturato.</strong> Indica il prezzo medio di carico o il capitale investito. Se il dato manca, puoi inserire il guadagno o la perdita dichiarati nella valuta della posizione. Usa il segno meno per una perdita.</li>
-            <li><strong>Date.</strong> La data di inizio è facoltativa. La data della quotazione è quella riportata dalla fonte. Al primo salvataggio serve un valore di quotazione. Se ometti la data del dato, viene usata quella di oggi.</li>
-            <li><strong>ISIN e URL.</strong> Sono facoltativi. L’URL apre la fonte di consultazione. Per un ETF con ISIN valido e URL vuoto, MoneyLog propone un link a justETF.</li>
-        </ul>
-        <p>Per esempio, in un fondo pensione 25,90 € può essere il valore di una quota, mentre 4.977,95 € è il valore dell’intera posizione. Se il guadagno maturato è 276,05 €, il capitale di carico ricavato è 4.701,90 €. Il grafico relativo con data di inizio mostra 100 e 105,87 in Base 100, oppure 0% e +5,87% in Variazione %.</p>
-        <p>Premi i <strong>tre puntini (…)</strong> in alto a destra di una scheda per aprire il suo menu. Da una posizione aperta puoi registrare una quotazione, configurare una fonte per leggere il prezzo da una pagina pubblica, modificare o eliminare la posizione e registrare una vendita o un riscatto.</p>
-        <p>Il riepilogo mostra valore, capitale di carico e guadagno o perdita degli investimenti. La <strong>Liquidità</strong> è la somma dei saldi dei conti attivi. Il <strong>Patrimonio</strong> somma liquidità e valore degli investimenti.</p>
-        <p>Da una posizione aperta con quote o nominale puoi scegliere <strong>Configura piano ricorrente</strong> e impostare una frequenza mensile, trimestrale o annuale. Dai <strong>tre puntini</strong> del singolo piano puoi modificarlo, sospenderlo o riprenderlo. Quando una rata è scaduta e il piano è attivo, puoi confermarla o saltarla. La conferma registra l’acquisto e, se selezioni un conto in euro, ne scala l’importo e le commissioni dalla liquidità. L’addebito resta fuori dai report delle spese.</p>
-        <p>Dai <strong>tre puntini</strong> di <strong>Liquidità</strong> puoi aggiungere un conto in euro e indicare il momento del saldo iniziale. Per esempio, con 1.000 € a fine giornata del 10 novembre, un’uscita collegata di 80 € dell’11 novembre porta il saldo a 920 €. I movimenti inseriti prima della creazione del conto e quelli già compresi nel saldo iniziale restano fuori dal calcolo.</p>
-        <p>Dal menu del singolo conto puoi modificare i dati di apertura e vedere in anteprima l’effetto sul saldo. Puoi eliminare un conto senza operazioni oppure archiviare un conto collegato a operazioni. L’archiviazione conserva i collegamenti storici ed esclude il conto dai saldi attivi e dalle nuove operazioni.</p>
-        <p>Usa <strong>Trasferisci liquidità</strong> per un trasferimento singolo o ricorrente. Se trasferisci 200 € tra due conti attivi, il primo saldo scende di 200 € e il secondo sale di 200 €. Liquidità complessiva, patrimonio e report delle entrate e delle uscite restano invariati. Puoi confermare o saltare le rate scadute, sospendere il piano e correggere o annullare un trasferimento dallo storico.</p>
-        <p>Durante una vendita o un riscatto puoi scegliere il conto su cui accreditare l’incasso netto. Nei piani di investimento in euro puoi indicare il conto da proporre quando confermi una rata.</p>
-        <p>Nel grafico delle quotazioni puoi scegliere un periodo <strong>Personalizzato</strong>, con due date incluse. Nel grafico a torta scegli <strong>Liquidità e investimenti</strong> per confrontare il totale dei conti attivi con il controvalore delle posizioni aperte.</p>
-        <p>Il grafico delle quotazioni parte dagli ultimi 30 giorni. Gli storici delle posizioni mostrano fino a 10 righe per pagina. Dal menu di una posizione puoi scegliere <strong>Scarica storico CSV</strong> per esportare tutte le sue registrazioni.</p>
-        <p>La campanella nera accanto al menu di un piano o di un trasferimento ricorrente segnala una rata da gestire. Sulla scheda del titolo, il simbolo ↻ indica che il piano è attivo.</p>
-        <p>Negli storici, i tre puntini aprono le azioni della singola riga. La <strong>quotazione iniziale</strong> offre solo <strong>Modifica</strong>. Quando esaurisci una posizione, la ritrovi con il suo storico in <strong>Posizioni chiuse</strong>. Dal menu della scheda chiusa puoi scaricare lo storico CSV o eliminare la posizione. Dal relativo storico puoi ancora modificare o eliminare una vendita o un riscatto.</p>
-        <p>In <strong>Configura fonte</strong>, un URL di justETF propone <strong>gettex</strong> nel campo <strong>Sezione, comparto o mercato</strong> se è vuoto. Puoi indicare un mercato diverso.</p>
-        <p>Premi <strong>Aggiorna quotazioni</strong> (🔄) accanto al <strong>+</strong> per leggere le fonti configurate delle posizioni aperte. MoneyLog usa la data pubblicata e aggiunge o aggiorna la quotazione di quel giorno. Per le fonti mensili usa l’ultimo giorno del mese e mostra il periodo originale nello storico. Il riepilogo finale indica quali titoli richiedono una verifica. Usa l’app Android per le fonti che il browser non riesce a leggere.</p>
+            </header>
+            <section>
+                <h4>Posizioni e quotazioni</h4>
+                <p>In <strong>Investimenti</strong>, premi <strong>+</strong> per aggiungere un titolo. Scegli l’unità in base al dato disponibile. Per un prezzo unitario inserisci quantità e valore per quota. Per un’obbligazione quotata in percentuale inserisci il nominale e la percentuale. Ad esempio, un nominale di 1.000 € al 98% vale 980 €. Per un fondo pensione o un’altra posizione con il solo saldo complessivo, usa <strong>Controvalore da rendiconto</strong>.</p>
+                <p>Al primo salvataggio serve una quotazione. Inserisci la data riportata dalla fonte oppure lascia il campo vuoto per usare la data di oggi. La data di inizio, l’ISIN e l’URL di consultazione sono facoltativi. Usa i tre puntini della scheda per aggiungere una quotazione, modificare la posizione o registrare una vendita o un riscatto.</p>
+            </section>
+            <section>
+                <h4>Valore e costo di carico</h4>
+                <p>Indica il prezzo medio di carico o il capitale investito. Se conosci solo il risultato maturato, puoi inserire il guadagno o la perdita dichiarati, usando il segno meno per una perdita. Dieci quote acquistate a 95 € e quotate a 100 € valgono 1.000 € e mostrano 50 € di guadagno maturato.</p>
+                <p>Per una posizione in valuta estera, indica quanti euro vale un’unità di quella valuta. Ad esempio, 0,92 significa 0,92 € per 1 USD. Il riepilogo mostra il valore degli investimenti, il capitale di carico e il guadagno o la perdita. Il <strong>Patrimonio</strong> comprende anche la liquidità dei conti attivi.</p>
+            </section>
+            <section>
+                <h4>Fonti e aggiornamento</h4>
+                <p>Per un ETF con ISIN valido, MoneyLog propone un link a justETF se l’URL di consultazione è vuoto. In <strong>Configura fonte</strong>, un URL justETF propone <strong>gettex</strong> nel campo <strong>Sezione, comparto o mercato</strong> se è vuoto. Puoi indicare un mercato diverso.</p>
+                <p>Premi <strong>Aggiorna quotazioni</strong> per leggere le fonti delle posizioni aperte. MoneyLog registra o aggiorna la quotazione alla data pubblicata. Per un dato mensile usa l’ultimo giorno del mese e conserva il periodo originale nello storico. Il riepilogo indica quali fonti richiedono una verifica. Se il browser non riesce a leggere una fonte, puoi provare dall’app Android.</p>
+            </section>
+            <section>
+                <h4>Conti e liquidità</h4>
+                <p>Dal menu di <strong>Liquidità</strong> aggiungi un conto in euro e indica il saldo iniziale e la data. <strong>Inizio giornata</strong> include nel calcolo le operazioni di quel giorno. <strong>Fine giornata</strong> le considera già comprese nel saldo inserito. Con 1.000 € a fine giornata del 10 novembre, un’uscita collegata di 80 € dell’11 novembre porta il saldo a 920 €. I movimenti inseriti prima della creazione del conto restano fuori dal calcolo.</p>
+                <p>Dal menu del conto puoi modificare i dati di apertura e vedere un’anteprima del saldo. Puoi eliminare un conto privo di operazioni oppure archiviare un conto collegato. L’archiviazione conserva lo storico ed esclude il conto dai saldi attivi e dalle nuove operazioni.</p>
+            </section>
+            <section>
+                <h4>Piani e trasferimenti ricorrenti</h4>
+                <p>Per una posizione aperta con quote o nominale, scegli <strong>Configura piano ricorrente</strong> e imposta una frequenza mensile, trimestrale o annuale. Per una posizione in euro puoi scegliere un conto da proporre alla conferma delle rate. Il simbolo ↻ sulla scheda indica che il piano è attivo.</p>
+                <p>La campanella nera indica una rata da gestire. Dai tre puntini puoi confermarla, saltarla o sospendere il piano. Confermare una rata d’investimento registra l’acquisto e, se hai scelto un conto, addebita importo e commissioni. In <strong>Trasferisci liquidità</strong> puoi impostare anche trasferimenti ricorrenti. La conferma sposta l’importo tra i due conti. Queste operazioni di liquidità restano fuori dai report di entrate e uscite. Dallo <strong>Storico trasferimenti</strong> puoi correggere o annullare un trasferimento.</p>
+            </section>
+            <section>
+                <h4>Vendite e riscatti</h4>
+                <p>Quando registri una vendita o un riscatto puoi scegliere il conto su cui accreditare l’incasso netto. Se chiudi la posizione, la ritrovi in <strong>Posizioni chiuse</strong>. Puoi scaricarne lo storico CSV o eliminarla dal menu della scheda. Dallo storico puoi correggere o eliminare una vendita o un riscatto.</p>
+            </section>
+            <section>
+                <h4>Grafici, storici ed esportazioni</h4>
+                <p>Il grafico delle quotazioni parte dagli ultimi 30 giorni. Puoi impostare un intervallo <strong>Personalizzato</strong> con entrambe le date incluse e toccare vicino a un punto per leggerne data e valore. Per una vista relativa, usa <strong>Base 100</strong> o <strong>Variazione %</strong>. Nel grafico a torta, la vista <strong>Liquidità e investimenti</strong> confronta i saldi attivi con il controvalore delle posizioni aperte.</p>
+                <p>Quotazioni, acquisti e vendite o riscatti sono paginati a gruppi di dieci. Nei menu delle singole righe trovi le azioni disponibili. Per la quotazione iniziale puoi usare <strong>Modifica</strong>. Dal menu della posizione, <strong>Scarica storico CSV</strong> esporta tutte le sue registrazioni. Il CSV del portafoglio esporta il riepilogo delle posizioni.</p>
+            </section>
         </dialog>
     </div>
 </section>

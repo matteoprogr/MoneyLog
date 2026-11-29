@@ -1200,6 +1200,19 @@ export function getProjects() {
     return initDB().progetti.orderBy('chiave').toArray();
 }
 
+export async function renameProject(projectId, name) {
+    const database = initDB();
+    const nome = capitalizeFirstLetter(name.trim());
+    if (!nome || nome.length > 60) throw new Error('Indica un nome di massimo 60 caratteri.');
+    const chiave = nome.toLocaleLowerCase('it');
+    await database.transaction('rw', database.progetti, async () => {
+        const existing = await database.progetti.get({ chiave });
+        if (existing && existing.projectId !== projectId) throw new Error('Esiste già un progetto con questo nome.');
+        if (!await database.progetti.update(projectId, { nome, chiave })) throw new Error('Progetto non trovato.');
+    });
+    return nome;
+}
+
 export async function getProjectUsage(projectId) {
     const database = initDB();
     return database.transaction("r", database.uscite, database.budget, database.ricorrenze, () =>

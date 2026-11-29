@@ -1,5 +1,5 @@
 import { saveCategoria, capitalizeFirstLetter, getCategorie, updateRichieste, deleteCategorie, queryTrns,
-        deleteSpese, checkRicorrenze, getCategoryColors, getProjects, getProjectUsage, deleteProject, deleteBudget, checkRicorrenzeBudgetAnnuale, checkRicorrenzeBudgetMensile, getBudgets } from './queryDexie.js';
+        deleteSpese, checkRicorrenze, getCategoryColors, getProjects, getProjectUsage, deleteProject, renameProject, deleteBudget, checkRicorrenzeBudgetAnnuale, checkRicorrenzeBudgetMensile, getBudgets } from './queryDexie.js';
 import { overlayBudget, creaSpesaComponent, creaComponentTotale, recuperaTab, overlayEdit, overlayRicerca,
         categoriaComponent, nessunaCategoriaComponent, nessunaElementoComponent, overlayAddSpesa, populateProjects, prepareBudgetPanel, compBudget, nessunBudgetComponent, catOverlay } from './card.js';
 
@@ -34,7 +34,6 @@ if (!window.MoneyLogAndroid) {
 
 //  EVENT LISTENER //////////////////////////////////
 document.getElementById("deleteSpesaBtn").addEventListener("click", deleteSpesaBtn);
-document.getElementById("deleteCategoriaBtn").addEventListener("click", deleteCategoriaBtn);
 document.getElementById("deleteBudgetBtn").addEventListener("click", deleteBudgetBtn);
 document.getElementById("importoMinEntrata").addEventListener("input", createCriteri);
 document.getElementById("importoMaxEntrata").addEventListener("input", createCriteri);
@@ -85,9 +84,6 @@ document.querySelectorAll('nav a').forEach(link => {
         if (targetId === 'movimenti') {
             setDateRange("#date-range");
         }
-        if (targetId === 'categorie-section') {
-            categorieCreateComponent()
-        }
         if(targetId === "grafici"){
             setDateRange("#date-range-graph");
             creaGraficoBar();
@@ -123,7 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
     checkRicorrenzeBudgetMensile();
     let container = document.querySelector('.movimenti-container');
     let containerGraph = document.querySelector('.movimenti-container.graph');
-    let tabs = document.querySelectorAll('.movimenti-tabs .tab');
+    let tabs = document.querySelectorAll('#movimenti .movimenti-tabs .tab, #grafici .movimenti-tabs .tab');
     if (!container || !tabs.length) return;
     let startX = 0, startY = 0, currentX = 0, currentY = 0;
     let currentIndex = 0;
@@ -250,29 +246,6 @@ function sommaPerMese(transazioni) {
   return somme;
 }
 
-function media(entrate, uscite, bilancio, divisoreE, divisoreU) {
-    const divisoreBilancio = Math.max(divisoreE, divisoreU);
-
-    const round2 = (n) => Math.round(n * 100) / 100;
-
-    return [
-        round2(entrate / divisoreE),
-        round2(uscite / divisoreU),
-        round2(bilancio / divisoreBilancio)
-    ];
-}
-
-function calcolaDivisore(arr){
-    let count = 0;
-    for(let i = 0; i < 12; i++){
-        if(arr[i] > 0){
-            count++;
-        }
-    }
-    return count;
-}
-
-
 function sommaAnnua(transazioni){
     let somma = 0;
     transazioni.forEach(item => {
@@ -304,22 +277,20 @@ const sumE = sommaPerMese(entrate);
 const totS = sommaAnnua(spese);
 const totE = sommaAnnua(entrate);
 const totB = totE - totS;
-const divE = calcolaDivisore(sumE);
-const divU = calcolaDivisore(sumS);
-const medie = media(totE, totS, totB, divE, divU);
+const activeMonths = new Set([...spese, ...entrate].map(item => item.data.slice(0, 7))).size;
 const summary = document.getElementById("chart-summary");
 summary.replaceChildren(...[
-    ["Entrate", totE, medie[0]],
-    ["Uscite", totS, medie[1]],
-    ["Bilancio", totB, medie[2]]
-].map(([name, total, average]) => {
+    ["Entrate", totE],
+    ["Uscite", totS],
+    ["Bilancio", totB]
+].map(([name, total]) => {
     const item = document.createElement("div");
     const label = document.createElement("span");
     label.textContent = name;
     const value = document.createElement("strong");
     value.textContent = total.toFixed(2);
     const mean = document.createElement("small");
-    mean.textContent = "Media " + average.toFixed(2);
+    mean.textContent = "Media " + (activeMonths ? (total / activeMonths).toFixed(2) : '—');
     item.append(label, value, mean);
     return item;
 }));
@@ -779,70 +750,164 @@ export async function criteriGraph() {
 }
 
 function setupProjectManagement() {
-    const management = document.getElementById("project-management");
-    const list = document.getElementById("project-management-list");
-    const dialog = document.getElementById("project-delete-dialog");
-    const message = document.getElementById("project-delete-message");
-    let selectedProject;
+    const list = document.getElementById('project-management-list');
+    const categories = document.getElementById('categories-panel');
+    const projectsPanel = document.getElementById('projects-panel');
+    const panels = document.getElementById('category-project-panels');
+    const tabs = [...document.querySelectorAll('#categorie-section [role="tab"]')];
+    const deleteButton = document.getElementById('deleteCategoriaBtn');
+    const deleteDialog = document.getElementById('project-delete-dialog');
+    const editDialog = document.getElementById('project-edit-dialog');
+    const editForm = editDialog.querySelector('form');
+    const editName = document.getElementById('project-edit-name');
+    const editError = document.getElementById('project-edit-error');
+    let selectedId;
+    let editingId;
+    let deletingId;
 
     async function renderProjects() {
         const projects = await getProjects();
         const rows = projects.map(project => {
-            const row = document.createElement("li");
-            const name = document.createElement("span");
-            name.textContent = project.nome;
-            const button = document.createElement("button");
-            button.type = "button";
-            button.textContent = "Elimina";
-            button.setAttribute("aria-label", "Elimina " + project.nome);
-            button.addEventListener("click", async () => {
-                let usage;
-                try {
-                    usage = await getProjectUsage(project.projectId);
-                } catch (error) {
-                    console.error(error);
-                    showErrorToast("Impossibile leggere i collegamenti del progetto");
-                    return;
-                }
-                const [expenses, budgets, recurrences] = usage;
-                if (dialog.open) return;
-                selectedProject = project;
-                message.textContent = '"' + project.nome + '" è associato a ' + expenses +
-                    ' uscite, ' + budgets + ' budget e ' + recurrences + ' ricorrenze di uscita.';
-                dialog.returnValue = "cancel";
-                dialog.showModal();
+            const row = document.createElement('div');
+            row.className = 'cat project-row';
+            row.classList.toggle('selected', project.projectId === selectedId);
+            const header = document.createElement('div');
+            header.className = 'cat-header';
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'category-color-trigger project-edit-trigger';
+            edit.setAttribute('aria-label', 'Modifica progetto ' + project.nome);
+            edit.addEventListener('click', () => {
+                editingId = project.projectId;
+                editName.value = project.nome;
+                editError.hidden = true;
+                editDialog.showModal();
+                editName.select();
             });
-            row.append(name, button);
+            const name = document.createElement('button');
+            name.type = 'button';
+            name.className = 'cat-name project-select';
+            name.textContent = project.nome;
+            name.setAttribute('aria-pressed', String(project.projectId === selectedId));
+            name.addEventListener('click', () => {
+                selectedId = selectedId === project.projectId ? null : project.projectId;
+                for (const item of list.querySelectorAll('.project-row')) {
+                    const active = item === row && Boolean(selectedId);
+                    item.classList.toggle('selected', active);
+                    item.querySelector('.project-select').setAttribute('aria-pressed', String(active));
+                }
+            });
+            header.append(edit, name);
+            row.append(header);
             return row;
         });
         if (!rows.length) {
-            const row = document.createElement("li");
-            row.textContent = "Nessun progetto";
-            rows.push(row);
+            const empty = document.createElement('p');
+            empty.textContent = 'Nessun progetto';
+            rows.push(empty);
         }
         list.replaceChildren(...rows);
     }
 
-    management.addEventListener("toggle", () => {
-        if (management.open) renderProjects();
-    });
-    document.querySelector('nav a[data-target="impostazioni"]').addEventListener("click", () => {
-        if (management.open) renderProjects();
+    function report(error) { showErrorToast(error.message); }
+
+    function activateTab(tab, scroll = true) {
+        const showProjects = tab.id === 'projects-tab';
+        categories.inert = showProjects;
+        projectsPanel.inert = !showProjects;
+        if (scroll) panels.scrollLeft = showProjects ? panels.clientWidth : 0;
+        deleteButton.setAttribute('aria-label', showProjects ? 'Elimina progetto selezionato' : 'Elimina categorie selezionate');
+        for (const choice of tabs) {
+            choice.classList.toggle('active', choice === tab);
+            choice.setAttribute('aria-selected', String(choice === tab));
+            choice.tabIndex = choice === tab ? 0 : -1;
+        }
+        if (showProjects) renderProjects().catch(report);
+        else categorieCreateComponent().catch(report);
+    }
+
+    panels.addEventListener('scroll', () => {
+        if (!panels.clientWidth) return;
+        const tab = tabs[Number(panels.scrollLeft > panels.clientWidth / 2)];
+        if (!tab.classList.contains('active')) activateTab(tab, false);
+    }, { passive: true });
+
+    for (const [index, tab] of tabs.entries()) {
+        tab.addEventListener('click', () => activateTab(tab));
+        tab.addEventListener('keydown', event => {
+            const key = event.key;
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+            event.preventDefault();
+            const next = tabs[key === 'Home' ? 0 : key === 'End' ? tabs.length - 1 : 1 - index];
+            activateTab(next);
+            next.focus();
+        });
+    }
+    document.querySelector('nav a[data-target="categorie-section"]').addEventListener('click', () => {
+        selectedId = null;
+        activateTab(tabs.find(tab => tab.classList.contains('active')) ?? tabs[0]);
     });
 
-    dialog.addEventListener("close", async () => {
-        if (dialog.returnValue !== "delete") return;
-        const { projectId } = selectedProject;
+    deleteButton.addEventListener('click', () => {
+        if (projectsPanel.inert) {
+            deleteCategoriaBtn().catch(report);
+            return;
+        }
+        const id = selectedId;
+        if (!id) {
+            showErrorToast('Seleziona un progetto da eliminare.');
+            return;
+        }
+        Promise.all([getProjects(), getProjectUsage(id)]).then(([projects, usage]) => {
+            const project = projects.find(item => item.projectId === id);
+            if (!project || selectedId !== id || projectsPanel.inert || deleteDialog.open) return;
+            const [expenses, budgets, recurrences] = usage;
+            deletingId = id;
+            document.getElementById('project-delete-message').textContent = '«' + project.nome +
+                '» è associato a ' + expenses + ' uscite, ' + budgets + ' budget e ' + recurrences + ' ricorrenze di uscita.';
+            deleteDialog.returnValue = 'cancel';
+            deleteDialog.showModal();
+        }).catch(report);
+    });
+
+    function syncProjectOptions(id, name) {
+        for (const select of document.querySelectorAll("#ricerca-progetto, #budget-search-project, select[name='projectId']")) {
+            const option = [...select.options].find(item => item.value === id);
+            if (option && name) option.textContent = name;
+            else option?.remove();
+        }
+    }
+
+    editForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const submit = editForm.querySelector('[type="submit"]');
+        if (submit.disabled) return;
+        submit.disabled = true;
+        const id = editingId;
         try {
-            await deleteProject(projectId);
-            for (const select of document.querySelectorAll("#ricerca-progetto, #budget-search-project, select[name='projectId']")) {
-                Array.from(select.options).find(option => option.value === projectId)?.remove();
-            }
+            const name = await renameProject(id, editName.value);
+            syncProjectOptions(id, name);
+            editDialog.close();
             await renderProjects();
-            showToast("Progetto eliminato", "success");
+            showToast('Progetto aggiornato', 'success');
         } catch (error) {
-            console.error(error);
-            showErrorToast("Errore durante l’eliminazione del progetto");
+            editError.textContent = error.message;
+            editError.hidden = false;
+        } finally {
+            submit.disabled = false;
+        }
+    });
+    document.getElementById('project-edit-cancel').addEventListener('click', () => editDialog.close());
+    deleteDialog.addEventListener('close', async () => {
+        if (deleteDialog.returnValue !== 'delete') return;
+        try {
+            await deleteProject(deletingId);
+            syncProjectOptions(deletingId);
+            selectedId = null;
+            await renderProjects();
+            showToast('Progetto eliminato', 'success');
+        } catch (error) {
+            report(error);
         }
     });
 }
@@ -1139,7 +1204,7 @@ function estraiImporto(str) {
 
 
 async function deleteCategoriaBtn() {
-    const selectedComponents = document.querySelectorAll('.cat.selected');
+    const selectedComponents = document.querySelectorAll('#gestione-categorie .cat.selected');
     const selectedCards = Array.from(selectedComponents).map(card =>
         card.querySelector('.cat-name').textContent.trim()
     );

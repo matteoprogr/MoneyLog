@@ -1298,9 +1298,33 @@ const priceUnit = position => position.unit === 'nominal' ? '% del nominale' : p
 function getChart(id) {
     const container = byId(id);
     const echarts = window.echarts;
-    const chart = echarts.getInstanceByDom(container) ?? echarts.init(container);
+    let chart = echarts.getInstanceByDom(container);
+    if (!chart) {
+        chart = echarts.init(container);
+        if (id === 'line') chart.getZr().on('click', event => showNearestQuote(chart, event));
+    }
     chart.resize();
     return chart;
+}
+
+function showNearestQuote(chart, { offsetX, offsetY }) {
+    const point = [offsetX, offsetY];
+    if (!chart.containPixel({ gridIndex: 0 }, point)) return;
+    const { series, legend } = chart.getOption();
+    let distance = 22 ** 2;
+    let nearest;
+    for (const [seriesIndex, line] of series.entries()) {
+        if (legend[0].selected[line.name] === false) continue;
+        for (const [dataIndex, record] of line.data.entries()) {
+            const [x, y] = chart.convertToPixel({ seriesIndex }, record.value);
+            const candidate = (x - offsetX) ** 2 + (y - offsetY) ** 2;
+            if (candidate < distance) {
+                distance = candidate;
+                nearest = { seriesIndex, dataIndex };
+            }
+        }
+    }
+    if (nearest) chart.dispatchAction({ type: 'showTip', ...nearest });
 }
 
 function clearChart(id) {
@@ -1367,7 +1391,7 @@ function renderLine() {
     chart.setOption({
         aria: { enabled: true },
         tooltip: {
-            trigger: 'item', renderMode: 'richText', confine: true,
+            trigger: 'item', triggerOn: 'mousemove', renderMode: 'richText', confine: true,
             formatter: item => {
                 const [date, value] = item.value;
                 const formatted = mode === 'price' ? formatNumber.format(value) :
@@ -1389,7 +1413,7 @@ function renderLine() {
             axisLabel: { formatter: value => mode === 'percent' ? percent(value) : formatNumber.format(value) }
         },
         series: rows.map(({ position, points, baseline }) => ({
-            name: position.id, type: 'line', showSymbol: points.length <= 30 || points.some(point => point.isCost),
+            name: position.id, type: 'line', showSymbol: true,
             data: points.map(({ date, value, isCost, estimated }) => {
                 const relative = mode === 'price' ? null : value / baseline;
                 return {
@@ -1397,8 +1421,9 @@ function renderLine() {
                         mode === 'price' ? value : mode === 'base' ? relative * 100 : (relative - 1) * 100],
                     isCost,
                     estimated,
-                    symbol: isCost ? 'diamond' : points.length > 30 ? 'none' : 'circle',
-                    symbolSize: isCost ? 10 : 5
+                    symbol: isCost ? 'diamond' : 'circle',
+                    symbolSize: isCost ? 10 : 5,
+                    itemStyle: !isCost && points.length > 30 ? { opacity: 0 } : undefined
                 };
             })
         }))

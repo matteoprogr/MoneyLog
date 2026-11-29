@@ -700,7 +700,7 @@ openBtn.addEventListener('click', async (e) => {
 }
 
 export function recuperaTab(){
-    const tabs = document.querySelectorAll('.tab.active');
+    const tabs = document.querySelectorAll('.movimenti-tabs .tab.active[data-target]');
      let tab;
     if(tabs.length !== 0) {
         tab = tabs[0].innerText;

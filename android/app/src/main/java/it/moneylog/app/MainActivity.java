@@ -4,10 +4,12 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -65,6 +67,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePicker;
     private Uri selectedBackup;
     private String exportContent;
+    private boolean darkTheme;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -77,6 +80,7 @@ public final class MainActivity extends Activity {
         });
         setContentView(container);
         app = new WebView(this);
+        applyAppearance(isSystemDark());
         configureWebView(app);
         app.getSettings().setDomStorageEnabled(true);
         app.getSettings().setAllowContentAccess(true);
@@ -117,6 +121,29 @@ public final class MainActivity extends Activity {
         container.addView(app, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         app.loadUrl(INDEX);
+    }
+
+    private boolean isSystemDark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void applyAppearance(boolean dark) {
+        if (app == null) return;
+        darkTheme = dark;
+        int background = dark ? 0xff151b24 : 0xfff5f5f7;
+        app.setBackgroundColor(background);
+        getWindow().getDecorView().setBackgroundColor(background);
+        int lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(dark ? flags & ~lightBars : flags | lightBars);
+    }
+
+    private AlertDialog.Builder appDialog() {
+        return new AlertDialog.Builder(this, darkTheme
+                ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert);
     }
 
     private static void configureWebView(WebView view) {
@@ -161,6 +188,11 @@ public final class MainActivity extends Activity {
     }
 
     private final class MoneyLogBridge {
+        @JavascriptInterface
+        public void setDarkTheme(boolean dark) {
+            runOnUiThread(() -> applyAppearance(dark));
+        }
+
         @JavascriptInterface
         public void readBackup() {
             runOnUiThread(() -> {
@@ -362,7 +394,7 @@ public final class MainActivity extends Activity {
             }
         });
         boolean[] finished = { false };
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = appDialog()
                 .setTitle(url.getHost())
                 .setView(page)
                 .setNegativeButton("Annulla", null)
@@ -437,7 +469,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showFileError() {
-        new AlertDialog.Builder(this).setMessage("Impossibile salvare il file.")
+        appDialog().setMessage("Impossibile salvare il file.")
                 .setPositiveButton("OK", null).show();
     }
 

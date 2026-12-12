@@ -271,14 +271,29 @@ export function quantityHistory(position, quotes) {
     return { quantity: closed ? 0 : grossQuantity - sold, purchases, closed };
 }
 
-export function positionPerformance(position, date, value, cost) {
-    if (!position.startDate || !date || date < position.startDate || value === null || !(cost > 0)) return null;
+export function positionPerformance(position, history, latest, cost) {
+    if (!position.startDate || !latest || latest.date < position.startDate || !(cost > 0)) return null;
+    const points = [
+        { date: position.startDate, value: cost, isCost: true, estimated: position.averageCost === null }
+    ];
+    const quotes = history.includes(latest) ? history : [...history, latest];
+    for (const [index, quote] of quotes.entries()) {
+        const { date } = quote;
+        if (position.unit === 'total') {
+            points.push({ date, value: quote.value });
+        } else {
+            const atDate = {
+                ...position,
+                purchases: (position.purchases ?? []).filter(purchase => purchase.date <= date),
+                sales: (position.sales ?? []).filter(sale => sale.date <= date)
+            };
+            const { quantity } = quantityHistory(atDate, history.slice(0, index + 1));
+            points.push({ date, value: valuation({ ...atDate, quantity }, quote).value });
+        }
+    }
     return {
         baseline: cost,
-        points: [
-            { date: position.startDate, value: cost, isCost: true, estimated: position.averageCost === null },
-            { date, value }
-        ]
+        points: points.sort((a, b) => a.date.localeCompare(b.date))
     };
 }
 
@@ -380,9 +395,10 @@ export function valuation(position, quote, history = [], initialQuantity = posit
 export function investmentSeries(position, history) {
     const anchor = position.startDate && position.averageCost !== null && position.unit !== 'total' ?
         { date: position.startDate, value: position.averageCost, isCost: true } : null;
-    const quotes = anchor ? history.filter(quote => quote.date >= anchor.date) : history;
+    const quotes = anchor && position.type !== 'Fondo pensione' ?
+        history.filter(quote => quote.date >= anchor.date) : history;
     return {
-        points: anchor ? [anchor, ...quotes] : quotes,
+        points: anchor ? [anchor, ...quotes].sort((a, b) => a.date.localeCompare(b.date)) : quotes,
         baseline: (anchor ?? quotes[0])?.value ?? null
     };
 }

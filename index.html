@@ -11,6 +11,7 @@
     <script src="./libs/echarts.min.js"></script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#333333">
+    <script src="./theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
 
@@ -589,6 +590,14 @@
 
 <section id="impostazioni" class="page-section">
     <h2>Impostazioni</h2>
+
+    <div class="btn appearance-settings">
+        <strong id="appearance-theme-label">Tema</strong>
+        <div id="appearance-theme" class="theme-switch" role="radiogroup" aria-labelledby="appearance-theme-label">
+            <label><input type="radio" name="theme" value="light" checked><span>Chiaro</span></label>
+            <label><input type="radio" name="theme" value="dark"><span>Scuro</span></label>
+        </div>
+    </div>
 
     <div id="spinnerOverlay" class="spinner-overlay">
         <div class="spinner"></div>

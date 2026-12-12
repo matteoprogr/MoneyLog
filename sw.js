@@ -1,9 +1,10 @@
-const CACHE_NAME = 'moneylog-cache-v93';
+const CACHE_NAME = 'moneylog-cache-v99';
 const APP_SHELL = [
   './index.html',
   './manifest.json',
   './css/style.css',
   './main.js',
+  './theme.js',
   './card.js',
   './queryDexie.js',
   './investmentData.js',

@@ -352,7 +352,7 @@ const option = {
   ]
 };
 
-chart.setOption(option);
+window.MoneyLogTheme.setChartOption(chart, option);
 
 
 }
@@ -376,8 +376,8 @@ async function creaGraficoTorta(criteri){
     const optionSpese = createOption(spese, 'Uscita', colors);
     const optionEntrate = createOption(entrate, 'Entrata', colors);
 
-    chartSpese.setOption(optionSpese);
-    chartEntrate.setOption(optionEntrate);
+    window.MoneyLogTheme.setChartOption(chartSpese, optionSpese);
+    window.MoneyLogTheme.setChartOption(chartEntrate, optionEntrate);
 
 
 }

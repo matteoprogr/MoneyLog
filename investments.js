@@ -1355,9 +1355,9 @@ function renderLine() {
     start.setDate(start.getDate() - days + 1);
     const cutoff = custom ? from.value : days ? localDate(start) : '';
     const end = custom ? to.value : '\uffff';
-    const inPeriod = portfolio.map(({ position, history, latest, value, cost }) => {
+    const inPeriod = portfolio.map(({ position, history, latest, cost }) => {
         const performance = mode !== 'price' && position.type === 'Fondo pensione' ?
-            positionPerformance(position, latest?.date, value, cost) : null;
+            positionPerformance(position, history, latest, cost) : null;
         const { points, baseline } = performance ?? investmentSeries(position, history);
         return { position, baseline, points: points.filter(point => point.date >= cutoff && point.date <= end) };
     }).filter(row => row.points.length);
@@ -1388,7 +1388,7 @@ function renderLine() {
     ], ['\uffff', '']);
     const wideRange = Date.parse(bounds[1]) - Date.parse(bounds[0]) > 90 * 86400000;
     const chartDate = timestamp => formatInvestmentDate(localDate(new Date(timestamp)));
-    chart.setOption({
+    window.MoneyLogTheme.setChartOption(chart, {
         aria: { enabled: true },
         tooltip: {
             trigger: 'item', triggerOn: 'mousemove', renderMode: 'richText', confine: true,
@@ -1423,7 +1423,8 @@ function renderLine() {
                     estimated,
                     symbol: isCost ? 'diamond' : 'circle',
                     symbolSize: isCost ? 10 : 5,
-                    itemStyle: !isCost && points.length > 30 ? { opacity: 0 } : undefined
+                    itemStyle: !isCost && position.type !== 'Fondo pensione' && points.length > 30 ?
+                        { opacity: 0 } : undefined
                 };
             })
         }))
@@ -1473,7 +1474,7 @@ function renderPie() {
         ...group, itemStyle: { color: mode === 'wealth' ?
             (group.name === 'Liquidità' ? '#805b00' : '#403477') : colors[index % colors.length] }
     }));
-    chart.setOption({
+    window.MoneyLogTheme.setChartOption(chart, {
         aria: { enabled: true },
         tooltip: {
             trigger: 'item', renderMode: 'richText', confine: true,

@@ -25,7 +25,9 @@
             darkMode: dark,
             textStyle: { color: text },
             tooltip: { backgroundColor: surface, borderColor: border, textStyle: { color: text } },
-            legend: { textStyle: { color: text }, pageIconColor: text, pageIconInactiveColor: border },
+            ...(option.legend ? {
+                legend: { textStyle: { color: text }, pageIconColor: text, pageIconInactiveColor: border }
+            } : {}),
             ...(option.xAxis ? { xAxis: axis } : {}),
             ...(option.yAxis ? { yAxis: axis } : {})
         };
@@ -44,9 +46,13 @@
 
     window.MoneyLogTheme = {
         setChartOption(chart, option, settings) {
-            const axes = { xAxis: Boolean(option.xAxis), yAxis: Boolean(option.yAxis) };
-            charts.set(chart.getDom(), { chart, option: axes });
-            chart.setOption(window.echarts.util.merge(option, chartColors(axes), true), settings);
+            const components = {
+                legend: Boolean(option.legend),
+                xAxis: Boolean(option.xAxis),
+                yAxis: Boolean(option.yAxis)
+            };
+            charts.set(chart.getDom(), { chart, option: components });
+            chart.setOption(window.echarts.util.merge(option, chartColors(components), true), settings);
         }
     };
 

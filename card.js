@@ -280,7 +280,7 @@ export function categoriaComponent(categoria, richieste, color) {
     const swatch = document.createElement("button");
     swatch.type = "button";
     swatch.className = "category-color-trigger";
-    swatch.style.backgroundColor = color;
+    swatch.style.background = color;
     swatch.setAttribute("aria-label", categoria === "Altro" ? "Cambia colore di Altro" : "Modifica nome e colore di " + categoria);
     swatch.addEventListener("click", event => {
         event.stopPropagation();

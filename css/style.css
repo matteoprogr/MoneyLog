@@ -1306,7 +1306,13 @@ input:checked + .slider:before { transform: translateX(2em); }
   overflow-wrap: anywhere;
 }
 .investment-cash-row:has(> .investment-action-menu) { padding-inline-end: 2rem; }
-.investment-cash-row h3 { margin: 0; }
+#investment-accounts-panel { position: relative; }
+#investment-accounts-panel > .investment-action-menu {
+  top: 0.4rem;
+  inset-inline-end: 0.65rem;
+}
+#investment-accounts-panel > details > summary { margin-inline-end: 2rem; }
+.investment-collapsible > summary { font-weight: bold; cursor: pointer; }
 .investment-cash-row strong,
 .investment-cash-detail { display: block; }
 #investment-archived-accounts,

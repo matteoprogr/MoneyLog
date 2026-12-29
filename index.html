@@ -330,26 +330,28 @@
     <div class="investment-content">
         <div id="investment-summary" class="chart-summary"></div>
         <div id="investment-wealth-summary" class="chart-summary"></div>
-        <section class="investment-panel">
-            <header id="investment-accounts-header" class="investment-cash-row"><h3>Liquidità</h3></header>
-            <div id="investment-accounts"></div>
-            <details id="investment-archived-accounts" hidden>
-                <summary>Conti archiviati</summary>
-                <div id="investment-archived-list"></div>
-            </details>
-            <details id="investment-transfer-history" hidden>
-                <summary>Storico trasferimenti</summary>
-                <div id="investment-transfers"></div>
-            </details>
-            <details id="investment-transfer-plans" open hidden>
-                <summary>Trasferimenti ricorrenti</summary>
-                <div id="investment-transfer-plans-list"></div>
+        <section id="investment-accounts-panel" class="investment-panel">
+            <details class="investment-collapsible">
+                <summary>Liquidità</summary>
+                <div id="investment-accounts"></div>
+                <details id="investment-archived-accounts" hidden>
+                    <summary>Conti archiviati</summary>
+                    <div id="investment-archived-list"></div>
+                </details>
+                <details id="investment-transfer-history" hidden>
+                    <summary>Storico trasferimenti</summary>
+                    <div id="investment-transfers"></div>
+                </details>
+                <details id="investment-transfer-plans" open hidden>
+                    <summary>Trasferimenti ricorrenti</summary>
+                    <div id="investment-transfer-plans-list"></div>
+                </details>
             </details>
         </section>
-        <section id="investment-plans-panel" class="investment-panel" hidden>
-            <h3>Piani ricorrenti</h3>
+        <details id="investment-plans-panel" class="investment-panel investment-collapsible" hidden>
+            <summary>Piani ricorrenti</summary>
             <div id="investment-plans"></div>
-        </section>
+        </details>
         <div id="investment-list"></div>
         <details id="investment-closed" class="investment-panel" hidden>
             <summary>Posizioni chiuse</summary>
@@ -629,7 +631,7 @@
     </dialog>
     <div class="btn" id="android-download">
         <h3>App Android</h3>
-        <p id="android-apk-details">Versione 1.1.24</p>
+        <p id="android-apk-details">Versione 1.1.25</p>
         <a id="android-apk-link" href="./downloads/MoneyLog.apk" download="MoneyLog.apk">Scarica APK per Android</a>
     </div>
 
@@ -735,15 +737,99 @@
         </p>
 
         <ul class="info-list">
-            <li><strong>Movimenti:</strong> registra entrate e uscite, anche ricorrenti. Per un nuovo movimento viene proposto l’ultimo conto idoneo usato, oppure il primo disponibile. Puoi cambiarlo o scegliere Nessun conto. In modifica resta selezionato il valore salvato. Nella Ricerca usa le frecce ‹ › per cambiare mese o il calendario per scegliere un intervallo. Puoi filtrare per categoria, importo e, per le uscite, per progetto.</li>
-            <li><strong>Grafici:</strong> usa le frecce ‹ › del calendario condiviso per cambiare mese, oppure seleziona un intervallo personalizzato. I grafici a torta ripartiscono entrate e uscite per categoria nell’intervallo selezionato. Il grafico a barre mostra l’andamento mensile dell’anno visualizzato nel calendario. Le medie di entrate, uscite e bilancio sono calcolate sui mesi dell’anno visualizzato con almeno un movimento.</li>
-            <li><strong>Budget:</strong> imposta un limite di spesa per categoria. Per seguire un viaggio o un’altra iniziativa, associa lo stesso progetto al budget e alle relative uscite. Un’uscita può contribuire sia al budget generale della categoria sia a quello del progetto, se rientra nel periodo di entrambi. Puoi scegliere un singolo mese, una ricorrenza mensile o annuale oppure un periodo personalizzato. Usa la ricerca per filtrare i budget per categoria, progetto o importo stanziato. La barra di avanzamento cambia colore man mano che ti avvicini al limite.</li>
-            <li><strong>Categorie e progetti.</strong> Nella scheda <strong>Categorie</strong> puoi aggiungere, cercare ed eliminare categorie. Tocca il cerchio colorato per modificarne nome e colore. Per «Altro» puoi cambiare solo il colore. Nella scheda <strong>Progetti</strong> puoi rinominare o eliminare i progetti creati da un’uscita o da un budget. Se elimini un progetto, i movimenti e le ricorrenze vengono conservati e i budget collegati tornano a conteggiare le uscite della categoria nel loro periodo.</li>
-            <li><strong>Investimenti:</strong> registra le posizioni, gestisci i piani ricorrenti e i conti in euro, trasferisci liquidità e consulta il patrimonio. Puoi anche consultare andamento e composizione delle posizioni ed esportare il portafoglio in CSV.
-                <button id="investment-guide-open" type="button">Apri guida investimenti</button>
+            <li><strong>Movimenti.</strong> Registra e cerca entrate e uscite, anche ricorrenti.
+                <button type="button" data-info-guide="movements-guide" aria-haspopup="dialog">Apri guida movimenti</button>
             </li>
-            <li><strong>Impostazioni.</strong> Scegli il tema chiaro o scuro. Esporta il backup JSON per conservare movimenti, conti, trasferimenti, investimenti e piani ricorrenti o trasferirli tra web e Android. L’importazione integra il backup con i dati già presenti. All’apertura MoneyLog può ricordarti di esportare se sono passati almeno 7 giorni dall’ultima esportazione. Puoi rimandare a domani o disattivare il promemoria in <strong>Esporta dati</strong>. Sul web la data indica l’avvio del download. Nell’app Android indica il salvataggio del file. Da questa sezione puoi anche scaricare l’APK sul web o cancellare tutti i dati locali.</li>
+            <li><strong>Grafici.</strong> Consulta l’andamento dei movimenti e la ripartizione per categoria.
+                <button type="button" data-info-guide="charts-guide" aria-haspopup="dialog">Apri guida grafici</button>
+            </li>
+            <li><strong>Budget.</strong> Imposta limiti di spesa e segui l’utilizzo del budget.
+                <button type="button" data-info-guide="budgets-guide" aria-haspopup="dialog">Apri guida budget</button>
+            </li>
+            <li><strong>Categorie e progetti.</strong> Organizza i movimenti e i budget per categoria o progetto.
+                <button type="button" data-info-guide="categories-guide" aria-haspopup="dialog">Apri guida categorie e progetti</button>
+            </li>
+            <li><strong>Investimenti.</strong> Gestisci posizioni, conti in euro e piani ricorrenti.
+                <button type="button" data-info-guide="investment-guide" aria-haspopup="dialog">Apri guida investimenti</button>
+            </li>
+            <li><strong>Impostazioni.</strong> Gestisci il tema, i backup e i dati locali.
+                <button type="button" data-info-guide="settings-guide" aria-haspopup="dialog">Apri guida impostazioni</button>
+            </li>
         </ul>
+        <dialog id="movements-guide" class="investment-dialog investment-guide" aria-labelledby="movements-guide-title">
+            <header class="investment-guide-heading">
+                <h3 id="movements-guide-title">Guida · Movimenti</h3>
+                <form method="dialog"><button autofocus>Chiudi</button></form>
+            </header>
+            <section>
+                <h4>Registrare un movimento</h4>
+                <p>Scegli Entrate o Uscite e aggiungi un movimento con data, importo e categoria. Puoi attivare la ricorrenza per le operazioni periodiche e associare un progetto alle uscite. Per un nuovo movimento MoneyLog propone l’ultimo conto idoneo usato o il primo disponibile. Puoi cambiarlo o scegliere Nessun conto. In modifica resta selezionato il conto salvato.</p>
+            </section>
+            <section>
+                <h4>Ricerca</h4>
+                <p>Usa le frecce ‹ › per cambiare mese o il calendario per scegliere un intervallo. Puoi filtrare per categoria, importo e, per le uscite, per progetto.</p>
+            </section>
+        </dialog>
+        <dialog id="charts-guide" class="investment-dialog investment-guide" aria-labelledby="charts-guide-title">
+            <header class="investment-guide-heading">
+                <h3 id="charts-guide-title">Guida · Grafici</h3>
+                <form method="dialog"><button autofocus>Chiudi</button></form>
+            </header>
+            <section>
+                <h4>Scegliere il periodo</h4>
+                <p>Usa le frecce ‹ › del calendario per cambiare mese o seleziona un intervallo personalizzato. I grafici a torta ripartiscono entrate e uscite per categoria nell’intervallo selezionato.</p>
+            </section>
+            <section>
+                <h4>Andamento e medie</h4>
+                <p>Il grafico a barre mostra l’andamento mensile dell’anno visualizzato nel calendario. Le medie di entrate, uscite e bilancio sono calcolate sui mesi dell’anno visualizzato con almeno un movimento.</p>
+            </section>
+        </dialog>
+        <dialog id="budgets-guide" class="investment-dialog investment-guide" aria-labelledby="budgets-guide-title">
+            <header class="investment-guide-heading">
+                <h3 id="budgets-guide-title">Guida · Budget</h3>
+                <form method="dialog"><button autofocus>Chiudi</button></form>
+            </header>
+            <section>
+                <h4>Periodi e ricerca</h4>
+                <p>Imposta un limite per categoria. Scegli un singolo mese, una ricorrenza mensile o annuale oppure un periodo personalizzato. La barra di avanzamento cambia colore man mano che ti avvicini al limite. Nella ricerca puoi filtrare per categoria, progetto o importo stanziato.</p>
+            </section>
+            <section>
+                <h4>Budget per progetto</h4>
+                <p>Per seguire un viaggio o un’altra iniziativa, associa lo stesso progetto al budget e alle relative uscite. Un’uscita può contribuire sia al budget generale della categoria sia a quello del progetto se rientra nel periodo di entrambi.</p>
+            </section>
+        </dialog>
+        <dialog id="categories-guide" class="investment-dialog investment-guide" aria-labelledby="categories-guide-title">
+            <header class="investment-guide-heading">
+                <h3 id="categories-guide-title">Guida · Categorie e progetti</h3>
+                <form method="dialog"><button autofocus>Chiudi</button></form>
+            </header>
+            <section>
+                <h4>Categorie</h4>
+                <p>Puoi aggiungere, cercare ed eliminare categorie. Tocca il cerchio colorato accanto a una categoria per modificarne il nome e il colore, poi premi Salva. Per «Altro» puoi cambiare solo il colore.</p>
+            </section>
+            <section>
+                <h4>Progetti</h4>
+                <p>Puoi creare un progetto da un’uscita o da un budget. Nella scheda Progetti puoi rinominarlo o eliminarlo. Se lo elimini, movimenti e ricorrenze vengono conservati senza il progetto. I budget collegati conservano la loro periodicità e conteggiano tutte le uscite della categoria nel loro periodo.</p>
+            </section>
+        </dialog>
+        <dialog id="settings-guide" class="investment-dialog investment-guide" aria-labelledby="settings-guide-title">
+            <header class="investment-guide-heading">
+                <h3 id="settings-guide-title">Guida · Impostazioni</h3>
+                <form method="dialog"><button autofocus>Chiudi</button></form>
+            </header>
+            <section>
+                <h4>Backup e ripristino</h4>
+                <p>Esporta il backup JSON per conservare i dati o trasferirli tra web e Android. Il file include movimenti, budget, categorie e progetti, conti, trasferimenti, investimenti e piani ricorrenti. Per ripristinarlo, selezionalo in Importa dati. L’importazione integra i dati con quelli già presenti sul dispositivo.</p>
+            </section>
+            <section>
+                <h4>Promemoria di esportazione</h4>
+                <p>All’apertura MoneyLog può ricordarti di esportare se sono passati almeno 7 giorni dall’ultima esportazione. Puoi rimandare a domani o disattivare il promemoria in Esporta dati. Sul web la data indica l’avvio del download. Nell’app Android indica il salvataggio del file.</p>
+            </section>
+            <section>
+                <h4>Tema, app Android e dati locali</h4>
+                <p>Scegli il tema chiaro o scuro. Dal web puoi scaricare l’APK di MoneyLog. Cancella tutti i dati elimina il database locale. Puoi esportare un backup prima di procedere.</p>
+            </section>
+        </dialog>
         <dialog id="investment-guide" class="investment-dialog investment-guide" aria-labelledby="investment-guide-title">
             <header class="investment-guide-heading">
                 <h3 id="investment-guide-title">Guida agli investimenti</h3>
@@ -766,13 +852,13 @@
             </section>
             <section>
                 <h4>Conti e liquidità</h4>
-                <p>Dal menu di <strong>Liquidità</strong> aggiungi un conto in euro e indica il saldo iniziale e la data. <strong>Inizio giornata</strong> include nel calcolo le operazioni di quel giorno. <strong>Fine giornata</strong> le considera già comprese nel saldo inserito. Con 1.000 € a fine giornata del 10 novembre, un’uscita collegata di 80 € dell’11 novembre porta il saldo a 920 €. I movimenti inseriti prima della creazione del conto restano fuori dal calcolo.</p>
+                <p>Tocca <strong>Liquidità</strong> per aprire il pannello dei conti, chiuso all’apertura. Dal menu coi tre puntini aggiungi un conto in euro e indica il saldo iniziale e la data. <strong>Inizio giornata</strong> include nel calcolo le operazioni di quel giorno. <strong>Fine giornata</strong> le considera già comprese nel saldo inserito. Con 1.000 € a fine giornata del 10 novembre, un’uscita collegata di 80 € dell’11 novembre porta il saldo a 920 €. I movimenti inseriti prima della creazione del conto restano fuori dal calcolo.</p>
                 <p>Dal menu del conto puoi modificare i dati di apertura e vedere un’anteprima del saldo. Puoi eliminare un conto privo di operazioni oppure archiviare un conto collegato. L’archiviazione conserva lo storico ed esclude il conto dai saldi attivi e dalle nuove operazioni.</p>
             </section>
             <section>
                 <h4>Piani e trasferimenti ricorrenti</h4>
                 <p>Per una posizione aperta con quote o nominale, scegli <strong>Configura piano ricorrente</strong> e imposta una frequenza mensile, trimestrale o annuale. Per una posizione in euro puoi scegliere un conto da proporre alla conferma delle rate. Il simbolo ↻ sulla scheda indica che il piano è attivo.</p>
-                <p>La campanella nera indica una rata da gestire. Dai tre puntini puoi confermarla, saltarla o sospendere il piano. Confermare una rata d’investimento registra l’acquisto e, se hai scelto un conto, addebita importo e commissioni. In <strong>Trasferisci liquidità</strong> puoi impostare anche trasferimenti ricorrenti. La conferma sposta l’importo tra i due conti. Queste operazioni di liquidità restano fuori dai report di entrate e uscite. Dallo <strong>Storico trasferimenti</strong> puoi correggere o annullare un trasferimento.</p>
+                <p>Apri <strong>Piani ricorrenti</strong> per vedere i piani configurati. La campanella nera indica una rata da gestire. Dai tre puntini puoi confermarla, saltarla o sospendere il piano. Confermare una rata d’investimento registra l’acquisto e, se hai scelto un conto, addebita importo e commissioni. In <strong>Trasferisci liquidità</strong> puoi impostare anche trasferimenti ricorrenti. La conferma sposta l’importo tra i due conti. Queste operazioni di liquidità restano fuori dai report di entrate e uscite. Dallo <strong>Storico trasferimenti</strong> puoi correggere o annullare un trasferimento.</p>
             </section>
             <section>
                 <h4>Vendite e riscatti</h4>
@@ -780,7 +866,7 @@
             </section>
             <section>
                 <h4>Grafici, storici ed esportazioni</h4>
-                <p>Il grafico delle quotazioni parte dagli ultimi 30 giorni. Puoi impostare un intervallo <strong>Personalizzato</strong> con entrambe le date incluse e toccare vicino a un punto per leggerne data e valore. Per una vista relativa, usa <strong>Base 100</strong> o <strong>Variazione %</strong>. In entrambe le viste, tocca <strong>Liquidità</strong> nella legenda per mostrare la linea. La voce parte deselezionata. Il grafico ricostruisce i saldi dei conti attualmente attivi dalle operazioni collegate e usa il primo saldo disponibile nel periodo come riferimento. Serve un saldo iniziale positivo. Un saldo che passa da 1.000 € a 1.200 € va da 100 a 120 in <strong>Base 100</strong> e da 0% a +20% in <strong>Variazione %</strong>. Nel grafico a torta, la vista <strong>Liquidità e investimenti</strong> confronta i saldi attivi con il controvalore delle posizioni aperte.</p>
+                <p>Il grafico delle quotazioni parte dagli ultimi 30 giorni. Puoi impostare un intervallo <strong>Personalizzato</strong> con entrambe le date incluse e toccare vicino a un punto per leggerne la data completa e il valore. Sull’asse X le date sono in formato giorno-mese. Per una vista relativa, usa <strong>Base 100</strong> o <strong>Variazione %</strong>. In entrambe le viste, tocca <strong>Liquidità</strong> nella legenda per mostrare la linea. La voce parte deselezionata. Il grafico ricostruisce i saldi dei conti attualmente attivi dalle operazioni collegate e usa il primo saldo disponibile nel periodo come riferimento. Serve un saldo iniziale positivo. Un saldo che passa da 1.000 € a 1.200 € va da 100 a 120 in <strong>Base 100</strong> e da 0% a +20% in <strong>Variazione %</strong>. Nel grafico a torta, la vista <strong>Liquidità e investimenti</strong> confronta i saldi attivi con il controvalore delle posizioni aperte.</p>
                 <p>Quotazioni, acquisti e vendite o riscatti sono paginati a gruppi di dieci. Lo storico acquisti mostra data, quote o nominale, importo investito e commissioni. Lo storico vendite mostra data, incasso, quantità venduta o saldo residuo, conto di accredito se presente, risultato, commissioni e imposte. Nei menu delle singole righe trovi le azioni disponibili. Per la quotazione iniziale puoi usare <strong>Modifica</strong>. Dal menu della posizione, <strong>Scarica storico CSV</strong> esporta tutte le sue registrazioni. Il CSV del portafoglio esporta il riepilogo delle posizioni.</p>
             </section>
         </dialog>

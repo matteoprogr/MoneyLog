@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moneylog-cache-v106';
+const CACHE_NAME = 'moneylog-cache-v108';
 const APP_SHELL = [
   './index.html',
   './manifest.json',

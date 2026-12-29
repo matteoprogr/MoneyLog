@@ -223,9 +223,9 @@ function renderAccounts(accounts, movements, positions, transfers, transferPlans
     const archived = accounts.filter(account => account.archivedAt);
     const actions = [['Aggiungi conto', () => openAccount()]];
     if (active.length > 1) actions.push(['Trasferisci liquidità', () => openTransfer(accounts)]);
-    const header = byId('accounts-header');
-    header.querySelector('.investment-action-menu')?.remove();
-    header.append(actionMenu('Azioni Liquidità', actions));
+    const panel = byId('accounts-panel');
+    panel.querySelector(':scope > .investment-action-menu')?.remove();
+    panel.append(actionMenu('Azioni Liquidità', actions));
 
     byId('accounts').replaceChildren(...(active.length ? active.map(account => {
         const row = element('div', '', 'investment-cash-row');
@@ -1459,7 +1459,7 @@ function renderLine() {
         xAxis: {
             type: 'time', splitNumber: byId('line').clientWidth < 480 ? 3 : 6,
             minInterval: wideRange ? 28 * 86400000 : 86400000,
-            axisLabel: { formatter: chartDate, hideOverlap: true }
+            axisLabel: { formatter: timestamp => chartDate(timestamp).slice(0, 5), hideOverlap: true }
         },
         yAxis: {
             type: 'value', scale: true, name: mode === 'price' ? unitField.value : mode === 'base' ? 'Base 100' : 'Variazione %',
@@ -1664,13 +1664,6 @@ export function initializeInvestments() {
             closeActionMenu(true);
         }
     });
-    const guide = byId('guide');
-    const guideButton = byId('guide-open');
-    guideButton.addEventListener('click', () => {
-        guide.scrollTop = 0;
-        guide.showModal();
-    });
-    guide.addEventListener('close', () => guideButton.focus());
     initializeQuoteSources({
         onChange: renderInvestments,
         onQuote(position, candidate) {

@@ -105,6 +105,14 @@ document.querySelectorAll('nav a').forEach(link => {
 // DOM CONTENT LOADED ///////////////////////////////
 document.addEventListener("DOMContentLoaded", () => {
     initializeInvestments();
+    for (const button of document.querySelectorAll('[data-info-guide]')) {
+        const guide = document.getElementById(button.dataset.infoGuide);
+        button.addEventListener('click', () => {
+            guide.scrollTop = 0;
+            guide.showModal();
+        });
+        guide.addEventListener('close', () => button.focus());
+    }
     targetId = "movimenti";
     overlayAddSpesa();
     overlayRicerca();

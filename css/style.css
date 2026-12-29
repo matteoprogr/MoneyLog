@@ -1265,7 +1265,7 @@ input:checked + .slider:before { transform: translateX(2em); }
 }
 .investment-quote-info { display: grid; gap: 0.15rem; overflow-wrap: anywhere; }
 #investimenti .investment-quote-with-actions,
-#investimenti .investment-sale-entry {
+#investimenti .investment-history-entry {
   position: relative;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1407,8 +1407,11 @@ button.navigation-arrow {
   box-shadow: none;
   border-color: transparent;
 }
-.investment-sale-entry > time { font-weight: bold; }
-.investment-sale-entry > dl { margin: 0; }
+.investment-history-entry > time { font-weight: bold; }
+.investment-history-entry > dl { margin: 0.35rem 0 0; }
+.investment-history-entry small { display: block; }
+.investment-history-entry dd { overflow-wrap: anywhere; }
+.backup-reminder-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .investment-fields {
   display: grid;

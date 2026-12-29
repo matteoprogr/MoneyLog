@@ -376,6 +376,7 @@
                     <label id="investment-period-to-label" hidden>Al<input id="investment-period-to" type="date"></label>
                 </div>
                 <p id="investment-line-empty">Nessuna quotazione nel periodo selezionato.</p>
+                <p id="investment-line-cash-status" role="status" hidden></p>
                 <div id="investment-line" class="investment-chart" aria-label="Grafico delle quotazioni"></div>
             </div>
             <div class="investment-panel">
@@ -552,6 +553,8 @@
                 <label id="investment-sale-price">Prezzo di esecuzione<input name="price" type="number" min="0" step="any"></label>
                 <label>Ricavo lordo (in alternativa al prezzo)<input name="gross" type="number" min="0" step="any"></label>
                 <label>Commissioni<input name="fees" type="number" min="0" step="any"></label>
+                <label>Imposte pagate<input name="taxes" type="number" min="0" step="any"></label>
+                <label><span><input name="taxesSeparate" type="checkbox"> Imposte addebitate separatamente</span></label>
                 <label id="investment-sale-value">Saldo dopo il riscatto (0 per chiudere)<input name="remainingValue" type="number" min="0" step="any"></label>
                 <label>Costo attribuito (facoltativo)<input name="cost" type="number" min="0" step="any"></label>
                 <label id="investment-sale-rate">Euro per unità di valuta<input name="rate" type="number" min="0" step="any"></label>
@@ -612,10 +615,21 @@
     <div class="btn">
         <h3>Esporta dati</h3>
         <button id="btnExportJSON">Esporta</button>
+        <label><input id="backup-reminder-enabled" type="checkbox" checked> Ricordami di esportare ogni 7 giorni</label>
+        <p id="backup-last-export"></p>
     </div>
+    <dialog class="investment-dialog" id="backup-reminder" aria-labelledby="backup-reminder-title">
+        <h3 id="backup-reminder-title">Esporta una copia dei tuoi dati</h3>
+        <p>Salva una copia JSON sul dispositivo per poter recuperare lo storico se i dati dell’app vengono cancellati.</p>
+        <div class="backup-reminder-actions">
+            <button type="button" id="backup-reminder-export">Esporta backup</button>
+            <button type="button" id="backup-reminder-later">Ricordamelo domani</button>
+            <button type="button" id="backup-reminder-disable">Disattiva promemoria</button>
+        </div>
+    </dialog>
     <div class="btn" id="android-download">
         <h3>App Android</h3>
-        <p id="android-apk-details">Versione 1.1.23</p>
+        <p id="android-apk-details">Versione 1.1.24</p>
         <a id="android-apk-link" href="./downloads/MoneyLog.apk" download="MoneyLog.apk">Scarica APK per Android</a>
     </div>
 
@@ -721,14 +735,14 @@
         </p>
 
         <ul class="info-list">
-            <li><strong>Movimenti:</strong> registra entrate e uscite, anche ricorrenti. Per un nuovo movimento viene proposto l’ultimo conto idoneo usato, oppure il primo disponibile. Puoi cambiarlo o scegliere Nessun conto. In modifica resta selezionato il valore salvato. Nella Ricerca usa le frecce ‹ › per cambiare mese o il calendario per scegliere un intervallo. Puoi filtrare anche per categoria o importo.</li>
+            <li><strong>Movimenti:</strong> registra entrate e uscite, anche ricorrenti. Per un nuovo movimento viene proposto l’ultimo conto idoneo usato, oppure il primo disponibile. Puoi cambiarlo o scegliere Nessun conto. In modifica resta selezionato il valore salvato. Nella Ricerca usa le frecce ‹ › per cambiare mese o il calendario per scegliere un intervallo. Puoi filtrare per categoria, importo e, per le uscite, per progetto.</li>
             <li><strong>Grafici:</strong> usa le frecce ‹ › del calendario condiviso per cambiare mese, oppure seleziona un intervallo personalizzato. I grafici a torta ripartiscono entrate e uscite per categoria nell’intervallo selezionato. Il grafico a barre mostra l’andamento mensile dell’anno visualizzato nel calendario. Le medie di entrate, uscite e bilancio sono calcolate sui mesi dell’anno visualizzato con almeno un movimento.</li>
-            <li><strong>Budget:</strong> imposta un limite di spesa per categoria. Per seguire un viaggio o un’altra iniziativa, associa lo stesso progetto al budget e alle relative uscite. Un’uscita può contribuire sia al budget generale della categoria sia a quello del progetto, se rientra nel periodo di entrambi. Usa un periodo personalizzato per includere spese sostenute in mesi diversi. La barra di avanzamento cambia colore man mano che ti avvicini al limite.</li>
-            <li><strong>Categorie:</strong> tocca il cerchio colorato accanto a una categoria per modificarne il nome e il colore nella stessa finestra, poi premi Salva. Per la categoria predefinita «Altro» puoi cambiare solo il colore. Puoi anche aggiungere, cercare ed eliminare categorie.</li>
+            <li><strong>Budget:</strong> imposta un limite di spesa per categoria. Per seguire un viaggio o un’altra iniziativa, associa lo stesso progetto al budget e alle relative uscite. Un’uscita può contribuire sia al budget generale della categoria sia a quello del progetto, se rientra nel periodo di entrambi. Puoi scegliere un singolo mese, una ricorrenza mensile o annuale oppure un periodo personalizzato. Usa la ricerca per filtrare i budget per categoria, progetto o importo stanziato. La barra di avanzamento cambia colore man mano che ti avvicini al limite.</li>
+            <li><strong>Categorie e progetti.</strong> Nella scheda <strong>Categorie</strong> puoi aggiungere, cercare ed eliminare categorie. Tocca il cerchio colorato per modificarne nome e colore. Per «Altro» puoi cambiare solo il colore. Nella scheda <strong>Progetti</strong> puoi rinominare o eliminare i progetti creati da un’uscita o da un budget. Se elimini un progetto, i movimenti e le ricorrenze vengono conservati e i budget collegati tornano a conteggiare le uscite della categoria nel loro periodo.</li>
             <li><strong>Investimenti:</strong> registra le posizioni, gestisci i piani ricorrenti e i conti in euro, trasferisci liquidità e consulta il patrimonio. Puoi anche consultare andamento e composizione delle posizioni ed esportare il portafoglio in CSV.
                 <button id="investment-guide-open" type="button">Apri guida investimenti</button>
             </li>
-            <li><strong>Impostazioni:</strong> esporta il backup JSON per conservare i dati o trasferirli tra web e Android. Include movimenti, conti, trasferimenti, investimenti e piani ricorrenti. L’importazione integra i dati del backup con quelli già presenti sul dispositivo. Per consultare il riepilogo del portafoglio o lo storico di una posizione, usa le esportazioni CSV in Investimenti.</li>
+            <li><strong>Impostazioni.</strong> Scegli il tema chiaro o scuro. Esporta il backup JSON per conservare movimenti, conti, trasferimenti, investimenti e piani ricorrenti o trasferirli tra web e Android. L’importazione integra il backup con i dati già presenti. All’apertura MoneyLog può ricordarti di esportare se sono passati almeno 7 giorni dall’ultima esportazione. Puoi rimandare a domani o disattivare il promemoria in <strong>Esporta dati</strong>. Sul web la data indica l’avvio del download. Nell’app Android indica il salvataggio del file. Da questa sezione puoi anche scaricare l’APK sul web o cancellare tutti i dati locali.</li>
         </ul>
         <dialog id="investment-guide" class="investment-dialog investment-guide" aria-labelledby="investment-guide-title">
             <header class="investment-guide-heading">
@@ -762,12 +776,12 @@
             </section>
             <section>
                 <h4>Vendite e riscatti</h4>
-                <p>Quando registri una vendita o un riscatto puoi scegliere il conto su cui accreditare l’incasso netto. Se chiudi la posizione, la ritrovi in <strong>Posizioni chiuse</strong>. Puoi scaricarne lo storico CSV o eliminarla dal menu della scheda. Dallo storico puoi correggere o eliminare una vendita o un riscatto.</p>
+                <p>Quando registri una vendita o un riscatto puoi inserire commissioni e imposte pagate e scegliere il conto e la data di accredito. Le imposte riducono il risultato realizzato. Se sono trattenute sulla vendita, riducono anche l’incasso accreditato. Se il broker le addebita a parte, seleziona <strong>Imposte addebitate separatamente</strong> e registra l’addebito come uscita sul conto. Se chiudi la posizione, la ritrovi in <strong>Posizioni chiuse</strong>. Puoi scaricarne lo storico CSV o eliminarla dal menu della scheda. Dallo storico puoi correggere o eliminare una vendita o un riscatto.</p>
             </section>
             <section>
                 <h4>Grafici, storici ed esportazioni</h4>
-                <p>Il grafico delle quotazioni parte dagli ultimi 30 giorni. Puoi impostare un intervallo <strong>Personalizzato</strong> con entrambe le date incluse e toccare vicino a un punto per leggerne data e valore. Per una vista relativa, usa <strong>Base 100</strong> o <strong>Variazione %</strong>. Nel grafico a torta, la vista <strong>Liquidità e investimenti</strong> confronta i saldi attivi con il controvalore delle posizioni aperte.</p>
-                <p>Quotazioni, acquisti e vendite o riscatti sono paginati a gruppi di dieci. Nei menu delle singole righe trovi le azioni disponibili. Per la quotazione iniziale puoi usare <strong>Modifica</strong>. Dal menu della posizione, <strong>Scarica storico CSV</strong> esporta tutte le sue registrazioni. Il CSV del portafoglio esporta il riepilogo delle posizioni.</p>
+                <p>Il grafico delle quotazioni parte dagli ultimi 30 giorni. Puoi impostare un intervallo <strong>Personalizzato</strong> con entrambe le date incluse e toccare vicino a un punto per leggerne data e valore. Per una vista relativa, usa <strong>Base 100</strong> o <strong>Variazione %</strong>. In entrambe le viste, tocca <strong>Liquidità</strong> nella legenda per mostrare la linea. La voce parte deselezionata. Il grafico ricostruisce i saldi dei conti attualmente attivi dalle operazioni collegate e usa il primo saldo disponibile nel periodo come riferimento. Serve un saldo iniziale positivo. Un saldo che passa da 1.000 € a 1.200 € va da 100 a 120 in <strong>Base 100</strong> e da 0% a +20% in <strong>Variazione %</strong>. Nel grafico a torta, la vista <strong>Liquidità e investimenti</strong> confronta i saldi attivi con il controvalore delle posizioni aperte.</p>
+                <p>Quotazioni, acquisti e vendite o riscatti sono paginati a gruppi di dieci. Lo storico acquisti mostra data, quote o nominale, importo investito e commissioni. Lo storico vendite mostra data, incasso, quantità venduta o saldo residuo, conto di accredito se presente, risultato, commissioni e imposte. Nei menu delle singole righe trovi le azioni disponibili. Per la quotazione iniziale puoi usare <strong>Modifica</strong>. Dal menu della posizione, <strong>Scarica storico CSV</strong> esporta tutte le sue registrazioni. Il CSV del portafoglio esporta il riepilogo delle posizioni.</p>
             </section>
         </dialog>
     </div>

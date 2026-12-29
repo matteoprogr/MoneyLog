@@ -1,6 +1,6 @@
 import { addTransferPlan, assertAccountLink, initDB, removeCashAccount, saveCashAccount, saveCashTransfer, updateTransferPlan } from './queryDexie.js';
 import { showToast, showErrorToast } from './main.js';
-import { canLinkAccount, consultationUrl, csvCell, formatInvestmentDate, installmentDate, investmentSeries, isinFeedback, localDate, makeQuote, positionPerformance, quantityHistory, saleCreditCents, validDate, validatePosition, valuation } from './investmentData.js';
+import { canLinkAccount, consultationUrl, csvCell, formatInvestmentDate, installmentDate, investmentSeries, isinFeedback, localDate, makeQuote, positionPerformance, quantityHistory, saleCreditCents, saleNet, saleResult, validDate, validatePosition, valuation } from './investmentData.js';
 import { initializeQuoteSources, openQuoteSource, readLatestQuote } from './investmentSources.js';
 
 const byId = id => document.getElementById('investment-' + id);
@@ -15,6 +15,7 @@ const quoteText = (position, value) => position.unit === 'nominal' ? percent(val
 
 let portfolio = [];
 let cashTotal = 0;
+let cashHistory = [];
 let cashAccounts = [];
 let closedPositions = [];
 let refreshingQuotes = false;
@@ -161,7 +162,7 @@ export async function renderInvestments() {
     byId('closed').hidden = !closedPositions.length;
     byId('closed-list').replaceChildren(...closedPositions.map(positionCard));
     byId('analytics').hidden = !portfolio.length && !accounts.some(account => !account.archivedAt);
-    byId('line-panel').hidden = !portfolio.length;
+    byId('line-panel').hidden = !portfolio.length && !cashHistory.length;
     if (!byId('analytics').hidden && document.getElementById('investimenti').classList.contains('active')) renderCharts();
 }
 
@@ -170,11 +171,24 @@ function renderAccounts(accounts, movements, positions, transfers, transferPlans
     const byAccount = new Map(accounts.map(account => [account.id, account]));
     const linked = new Set();
     const today = localDate();
+    const dailyChanges = new Map();
+    const active = accounts.filter(account => !account.archivedAt);
+    const addChange = (accountId, date, cents) => {
+        if (date > today || byAccount.get(accountId).archivedAt) return;
+        dailyChanges.set(date, (dailyChanges.get(date) ?? 0) + cents);
+    };
+    const applyChange = (accountId, date, cents) => {
+        balances.set(accountId, balances.get(accountId) + cents);
+        addChange(accountId, date, cents);
+    };
+    for (const account of active) {
+        if (account.date <= today) addChange(account.id, account.date, account.openingCents);
+    }
     for (const movement of movements) {
         const { accountId, data, dataInserimento, importo } = movement;
         linked.add(accountId);
         if (data <= today && canLinkAccount(byAccount.get(accountId), data, dataInserimento)) {
-            balances.set(accountId, balances.get(accountId) + Math.round(importo * 100));
+            applyChange(accountId, data, Math.round(importo * 100));
         }
     }
     for (const position of positions) {
@@ -183,13 +197,13 @@ function renderAccounts(accounts, movements, positions, transfers, transferPlans
             if (!credit) continue;
             linked.add(credit.accountId);
             if (credit.date <= today && canLinkAccount(byAccount.get(credit.accountId), credit.date, credit.insertedAt)) {
-                balances.set(credit.accountId, balances.get(credit.accountId) + saleCreditCents(sale, position.currency));
+                applyChange(credit.accountId, credit.date, saleCreditCents(sale, position.currency));
             }
         }
         for (const { accountId, date, insertedAt, amountCents, feeCents } of position.purchases ?? []) {
             if (accountId) linked.add(accountId);
             if (canLinkAccount(byAccount.get(accountId), date, insertedAt)) {
-                balances.set(accountId, balances.get(accountId) - amountCents - feeCents);
+                applyChange(accountId, date, -amountCents - feeCents);
             }
         }
     }
@@ -197,11 +211,15 @@ function renderAccounts(accounts, movements, positions, transfers, transferPlans
     for (const { fromId, toId, date, cents } of transfers) {
         linked.add(fromId).add(toId);
         if (date <= today && balances.has(fromId) && balances.has(toId)) {
-            balances.set(fromId, balances.get(fromId) - cents);
-            balances.set(toId, balances.get(toId) + cents);
+            applyChange(fromId, date, -cents);
+            applyChange(toId, date, cents);
         }
     }
-    const active = accounts.filter(account => !account.archivedAt);
+    let historicalCents = 0;
+    cashHistory = [...dailyChanges].sort(([left], [right]) => left.localeCompare(right)).map(([date, cents]) => {
+        historicalCents += cents;
+        return { date, value: historicalCents / 100 };
+    });
     const archived = accounts.filter(account => account.archivedAt);
     const actions = [['Aggiungi conto', () => openAccount()]];
     if (active.length > 1) actions.push(['Trasferisci liquidità', () => openTransfer(accounts)]);
@@ -569,13 +587,20 @@ function purchaseHistory(position) {
     section.append(element('summary', 'Storico acquisti (' + position.purchases.length + ')'));
     const records = [...position.purchases].sort((a, b) => b.date.localeCompare(a.date));
     appendPagedHistory(section, 'purchase:' + position.id, records, purchase => {
-        const row = element('li');
-        const info = element('div', '', 'investment-quote-info');
-        info.append(element('strong', formatInvestmentDate(purchase.date) + ' · ' +
-            formatNumber.format(purchase.quantity) + (position.unit === 'nominal' ? ' di nominale' : ' quote')),
-        element('small', amount(purchase.amountCents / 100, position.currency) + ' investiti · ' +
-            amount(purchase.feeCents / 100, position.currency) + ' di commissioni · rata del ' + formatInvestmentDate(purchase.due)));
-        row.append(info);
+        const row = element('li', '', 'investment-history-entry');
+        const date = element('time', formatInvestmentDate(purchase.date));
+        date.dateTime = purchase.date;
+        const info = element('dl', '', 'investment-sale-totals');
+        info.append(
+            element('dt', position.unit === 'nominal' ? 'Nominale' : 'Quote'),
+            element('dd', formatNumber.format(purchase.quantity)),
+            element('dt', 'Investiti'), element('dd', amount(purchase.amountCents / 100, position.currency)),
+            element('dt', 'Commissioni'), element('dd', amount(purchase.feeCents / 100, position.currency))
+        );
+        row.append(date, info);
+        if (purchase.due && purchase.due !== purchase.date) {
+            row.append(element('small', 'Rata del ' + formatInvestmentDate(purchase.due)));
+        }
         return row;
     });
     return section;
@@ -695,7 +720,7 @@ function saleHistory(row) {
     const known = sales.filter(sale => sale.cost !== null);
     const estimated = known.some(sale => sale.estimated);
     const totals = element('dl', '', 'investment-sale-totals');
-    const result = known.length ? known.reduce((sum, sale) => sum + sale.gross - sale.fees - sale.cost, 0) : null;
+    const result = known.length ? known.reduce((sum, sale) => sum + saleResult(sale), 0) : null;
     const resultLabel = 'Risultato realizzato' + (known.length < sales.length ? ' (parziale)' : '') +
         (estimated ? ' · include stime' : '');
     totals.append(element('dt', resultLabel), element('dd', amount(result, position.currency)));
@@ -703,7 +728,7 @@ function saleHistory(row) {
         element('dd', formatInvestmentDate(sales.at(-1).date)));
     section.append(totals);
     appendPagedHistory(section, 'sale:' + position.id, sales.reverse(), sale => {
-        const net = sale.gross - sale.fees;
+        const net = saleNet(sale);
         const date = element('time', formatInvestmentDate(sale.date));
         date.dateTime = sale.date;
         const info = element('dl', '', 'investment-sale-totals');
@@ -714,12 +739,18 @@ function saleHistory(row) {
         if (sale.rate !== null) info.append(element('dt', 'Incasso in euro'), element('dd', amount(net * sale.rate)));
         if (sale.credit) {
             const account = cashAccounts.find(item => item.id === sale.credit.accountId);
-            info.append(element('dt', 'Accredito · ' + (account?.name ?? 'Conto non disponibile')),
-                element('dd', amount(saleCreditCents(sale, position.currency) / 100) + ' · ' + formatInvestmentDate(sale.credit.date)));
+            const destination = element('dd', account?.name ?? 'Conto non disponibile');
+            if (sale.credit.date !== sale.date || position.currency !== 'EUR') {
+                destination.append(element('small', amount(saleCreditCents(sale, position.currency) / 100) + ' · ' +
+                    formatInvestmentDate(sale.credit.date)));
+            }
+            info.append(element('dt', 'Accredito'), destination);
         }
         info.append(element('dt', sale.estimated ? 'Risultato stimato' : 'Risultato'),
-            element('dd', sale.cost === null ? 'Non calcolabile' : amount(net - sale.cost, position.currency)));
-        const item = element('li', '', 'investment-sale-entry');
+            element('dd', sale.cost === null ? 'Non calcolabile' : amount(saleResult(sale), position.currency)),
+            element('dt', 'Commissioni'), element('dd', amount(sale.fees, position.currency)),
+            element('dt', 'Imposte'), element('dd', amount(sale.taxes ?? 0, position.currency)));
+        const item = element('li', '', 'investment-sale-entry investment-history-entry');
         const operation = (position.unit === 'total' ? 'riscatto' : 'vendita') + ' del ' + formatInvestmentDate(sale.date);
         item.append(actionMenu('Azioni ' + operation, [
             ['Modifica', () => openSale(row, sale)],
@@ -742,6 +773,8 @@ function openSale(row, original = null) {
     fields.quantity.value = total ? '' : original?.quantity ?? quantity;
     fields.gross.value = original?.gross ?? '';
     fields.fees.value = original?.fees ?? '';
+    fields.taxes.value = original?.taxes ?? '';
+    fields.taxesSeparate.checked = original?.taxesWithheld === false;
     fields.remainingValue.value = original?.remainingValue ?? '';
     fields.cost.value = original?.cost ?? '';
     fields.quantity.required = !total;
@@ -784,7 +817,7 @@ function updateSaleCreditFields() {
 
 function readSaleFields() {
     return Object.fromEntries([...saleForm.elements].filter(field => field.name && !field.disabled)
-        .map(field => [field.name, field.type === 'number' ?
+        .map(field => [field.name, field.type === 'checkbox' ? field.checked : field.type === 'number' ?
             (field.value === '' ? null : field.valueAsNumber) : field.value]));
 }
 
@@ -833,7 +866,8 @@ function saleFromForm(position, history, id, input, original) {
         euroCents: input.creditAmount == null ? null : Math.round(input.creditAmount * 100),
         insertedAt: input.accountId === original?.credit?.accountId ? original.credit.insertedAt : new Date().toISOString()
     } : null;
-    const sale = { id, date, quantity, gross, fees: fees ?? 0, cost: sameCostInputs ? original.cost : cost, remainingValue, credit,
+    const sale = { id, date, quantity, gross, fees: fees ?? 0, taxes: input.taxes ?? 0, taxesWithheld: !input.taxesSeparate,
+        cost: sameCostInputs ? original.cost : cost, remainingValue, credit,
         rate, estimated: sameCostInputs ? original.estimated : explicitCost === null && calculated !== null && position.averageCost === null };
     const changedSales = [...sales];
     changedSales.splice(index, original ? 1 : 0, sale);
@@ -872,13 +906,13 @@ function updateSalePreview() {
     const { position, history, original } = selling;
     try {
         const { sale, state } = saleFromForm(position, history, original?.id ?? 'preview', readSaleFields(), original);
-        const net = sale.gross - sale.fees;
+        const net = saleNet(sale);
         const total = position.unit === 'total';
         for (const [label, value] of [
             ['Incasso netto', amount(net, position.currency)],
             ['Costo attribuito', amount(sale.cost, position.currency)],
             [sale.estimated ? 'Risultato stimato' : 'Risultato realizzato',
-                amount(sale.cost === null ? null : net - sale.cost, position.currency)],
+                amount(saleResult(sale), position.currency)],
             [total ? 'Saldo residuo' : 'Quantità residua', total ? amount(sale.remainingValue, position.currency) :
                 formatNumber.format(state.quantity)]
         ]) preview.append(element('dt', label), element('dd', value));
@@ -1292,7 +1326,8 @@ function safely(action, output) {
     });
 }
 
-const legendSelection = {};
+const cashSeriesId = 'cash-balance';
+const legendSelection = { [cashSeriesId]: false };
 const priceUnit = position => position.unit === 'nominal' ? '% del nominale' : position.currency;
 
 function getChart(id) {
@@ -1335,6 +1370,8 @@ function clearChart(id) {
 
 function renderLine() {
     const mode = byId('mode').value;
+    const cashStatus = byId('line-cash-status');
+    cashStatus.hidden = true;
     const period = byId('period').value;
     const custom = period === 'custom';
     const from = byId('period-from');
@@ -1370,6 +1407,22 @@ function renderLine() {
     unitField.replaceChildren(...units.map(unit => new Option(unit, unit)));
     if (units.includes(previousUnit)) unitField.value = previousUnit;
     const rows = mode === 'price' ? eligible.filter(row => priceUnit(row.position) === unitField.value) : eligible;
+    if (mode !== 'price' && cashHistory.length) {
+        const lastDate = end === '\uffff' ? localDate() : end;
+        const points = cashHistory.filter(point => point.date >= cutoff && point.date <= lastDate);
+        const before = cashHistory.filter(point => point.date < cutoff).at(-1);
+        if (before && points[0]?.date !== cutoff) points.unshift({ date: cutoff, value: before.value });
+        const baseline = points[0]?.value;
+        if (baseline > 0) {
+            if (points.at(-1).date < lastDate) points.push({ date: lastDate, value: points.at(-1).value });
+            rows.push({ position: { id: cashSeriesId, name: 'Liquidità' }, points, baseline, cash: true });
+        } else {
+            cashStatus.hidden = false;
+            cashStatus.textContent = points.length ?
+                'Per mostrare la liquidità serve un saldo iniziale positivo nel periodo selezionato.' :
+                'Nessun saldo di liquidità nel periodo selezionato.';
+        }
+    }
     empty.hidden = rows.length > 0;
     empty.textContent = mode !== 'price' && inPeriod.length ?
         'Serve un valore iniziale positivo. Puoi consultare la vista Valore quota.' :
@@ -1412,8 +1465,8 @@ function renderLine() {
             type: 'value', scale: true, name: mode === 'price' ? unitField.value : mode === 'base' ? 'Base 100' : 'Variazione %',
             axisLabel: { formatter: value => mode === 'percent' ? percent(value) : formatNumber.format(value) }
         },
-        series: rows.map(({ position, points, baseline }) => ({
-            name: position.id, type: 'line', showSymbol: true,
+        series: rows.map(({ position, points, baseline, cash }) => ({
+            name: position.id, type: 'line', showSymbol: true, step: cash ? 'end' : false,
             data: points.map(({ date, value, isCost, estimated }) => {
                 const relative = mode === 'price' ? null : value / baseline;
                 return {
@@ -1497,7 +1550,7 @@ function renderPie() {
 }
 
 function renderCharts() {
-    if (portfolio.length) renderLine();
+    if (portfolio.length || cashHistory.length) renderLine();
     renderPie();
 }
 
@@ -1505,7 +1558,7 @@ function exportPositionHistory({ position, history, purchases }) {
     const columns = {
         date: 'Data', kind: 'Operazione', currency: 'Valuta', quote: 'Quotazione', quantity: 'Quantità o nominale',
         totalQuantity: 'Quote totali registrate', gross: 'Importo lordo o investito', fees: 'Commissioni',
-        net: 'Incasso netto', cost: 'Costo attribuito', remaining: 'Saldo residuo', account: 'Conto',
+        taxes: 'Imposte', taxesSeparate: 'Imposte addebitate separatamente', net: 'Incasso netto', result: 'Risultato netto', cost: 'Costo attribuito', remaining: 'Saldo residuo', account: 'Conto',
         due: 'Data rata', creditDate: 'Data accredito', creditEuros: 'Accredito EUR',
         rate: 'Cambio EUR', sourcePeriod: 'Periodo fonte', source: 'URL fonte'
     };
@@ -1521,7 +1574,8 @@ function exportPositionHistory({ position, history, purchases }) {
         })),
         ...(position.sales ?? []).map(sale => ({
             date: sale.date, kind: position.unit === 'total' ? 'Riscatto' : 'Vendita', quantity: sale.quantity,
-            gross: sale.gross, fees: sale.fees, net: sale.gross - sale.fees, cost: sale.cost, remaining: sale.remainingValue,
+            gross: sale.gross, fees: sale.fees, taxes: sale.taxes ?? 0, taxesSeparate: sale.taxesWithheld === false ? 'Sì' : 'No',
+            net: saleNet(sale), result: saleResult(sale), cost: sale.cost, remaining: sale.remainingValue,
             account: accounts.get(sale.credit?.accountId), creditDate: sale.credit?.date,
             creditEuros: sale.credit ? saleCreditCents(sale, position.currency) / 100 : null, rate: sale.rate
         }))
@@ -1663,7 +1717,7 @@ export function initializeInvestments() {
     quoteForm.addEventListener('input', updateQuoteCostPreview);
     window.addEventListener('resize', () => {
         if (!document.getElementById('investimenti').classList.contains('active')) return;
-        if (portfolio.length) renderLine();
+        if (portfolio.length || cashHistory.length) renderLine();
         window.echarts.getInstanceByDom(byId('pie'))?.resize();
     });
     try {

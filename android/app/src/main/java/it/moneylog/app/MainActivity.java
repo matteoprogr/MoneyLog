@@ -67,6 +67,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePicker;
     private Uri selectedBackup;
     private String exportContent;
+    private boolean exportingBackup;
     private boolean darkTheme;
 
     @Override
@@ -248,6 +249,7 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (exportContent != null) return;
                 exportContent = content;
+                exportingBackup = "application/json".equals(type);
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType(type)
                         .putExtra(Intent.EXTRA_TITLE, name);
@@ -255,6 +257,7 @@ public final class MainActivity extends Activity {
                     startActivityForResult(intent, SAVE_FILE);
                 } catch (ActivityNotFoundException error) {
                     exportContent = null;
+                    exportingBackup = false;
                     showFileError();
                 }
             });
@@ -457,13 +460,19 @@ public final class MainActivity extends Activity {
             callback.onReceiveValue(selectedBackup == null ? null : new Uri[] { selectedBackup });
         } else if (request == SAVE_FILE) {
             String content = exportContent;
+            boolean backup = exportingBackup;
             exportContent = null;
+            exportingBackup = false;
             if (result != RESULT_OK || data == null || data.getData() == null || content == null) return;
             try (OutputStream stream = getContentResolver().openOutputStream(data.getData())) {
                 if (stream == null) throw new IOException("Destination unavailable");
                 stream.write(content.getBytes(StandardCharsets.UTF_8));
-            } catch (IOException error) {
+            } catch (IOException | SecurityException error) {
                 showFileError();
+                return;
+            }
+            if (backup && app != null) {
+                app.evaluateJavascript("window.moneyLogBackupSaved && window.moneyLogBackupSaved()", null);
             }
         }
     }

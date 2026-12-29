@@ -861,7 +861,82 @@ async function PulisciDatabase() {
 }
 
 //////////////////  EXPORT DATABASE ////////////////////////
+const backupReminder = document.getElementById('backup-reminder');
+const backupReminderEnabled = document.getElementById('backup-reminder-enabled');
+const backupDay = 24 * 60 * 60 * 1000;
+const backupPreferenceKey = 'moneylog-backup-reminder';
+let backupPreference = {};
+try {
+    backupPreference = JSON.parse(localStorage.getItem(backupPreferenceKey)) ?? {};
+} catch {
+    // The reminder can still work for this session.
+}
+
+function saveBackupPreference(changes) {
+    backupPreference = { ...backupPreference, ...changes };
+    try {
+        localStorage.setItem(backupPreferenceKey, JSON.stringify(backupPreference));
+    } catch {
+        // Keep the updated preference for this session.
+    }
+    renderBackupPreference();
+}
+
+function renderBackupPreference() {
+    backupReminderEnabled.checked = backupPreference.enabled !== false;
+    const timestamp = backupPreference.lastExport;
+    document.getElementById('backup-last-export').textContent = timestamp ?
+        (backupPreference.confirmed ? 'Ultimo backup salvato: ' : 'Ultimo download avviato: ') +
+            new Date(timestamp).toLocaleString('it-IT') : '';
+}
+
+async function checkBackupReminder() {
+    const isDue = () => backupPreference.enabled !== false &&
+        Date.now() >= Math.max(backupPreference.snoozedUntil ?? 0, (backupPreference.lastExport ?? 0) + 7 * backupDay);
+    if (document.hidden || backupReminder.open || !isDue()) return;
+    const counts = await Promise.all([
+        db.uscite, db.entrate, db.progetti, db.budget, db.ricorrenze, db.coloriCategorie,
+        db.accounts, db.accountTransfers, db.transferPlans, db.investments
+    ].map(table => table.count()));
+    if (counts.some(Boolean) && isDue() && !document.hidden && !backupReminder.open &&
+        !document.querySelector('dialog[open]')) backupReminder.showModal();
+}
+
+function recordBackupExport(confirmed) {
+    saveBackupPreference({ lastExport: Date.now(), confirmed, snoozedUntil: 0 });
+    if (backupReminder.open) backupReminder.close();
+}
+
+function snoozeBackupReminder() {
+    saveBackupPreference({ snoozedUntil: Date.now() + backupDay });
+    backupReminder.close();
+}
+
+document.body.append(backupReminder);
+renderBackupPreference();
 document.getElementById('btnExportJSON').addEventListener('click', esportaDatabase);
+document.getElementById('backup-reminder-export').addEventListener('click', () => {
+    backupReminder.close();
+    void esportaDatabase();
+});
+document.getElementById('backup-reminder-later').addEventListener('click', snoozeBackupReminder);
+backupReminder.addEventListener('cancel', event => {
+    event.preventDefault();
+    snoozeBackupReminder();
+});
+document.getElementById('backup-reminder-disable').addEventListener('click', () => {
+    saveBackupPreference({ enabled: false });
+    backupReminder.close();
+});
+backupReminderEnabled.addEventListener('change', () => {
+    saveBackupPreference({ enabled: backupReminderEnabled.checked, snoozedUntil: 0 });
+});
+function refreshBackupReminder() {
+    checkBackupReminder().catch(error => console.warn('Promemoria backup:', error.message));
+}
+window.addEventListener('pageshow', refreshBackupReminder);
+document.addEventListener('visibilitychange', refreshBackupReminder);
+window.moneyLogBackupSaved = () => recordBackupExport(true);
 async function esportaDatabase() {
   const overlaySpinner = document.getElementById('spinnerOverlay');
   try {
@@ -915,20 +990,22 @@ async function esportaDatabase() {
         });
 
         const json = JSON.stringify(result, null, 2);
+        const filename = 'MoneyLog-backup-' + localDate() + '.json';
         if (window.MoneyLogAndroid) {
-            window.MoneyLogAndroid.saveFile("moneyLogExport.json", "application/json", json);
+            window.MoneyLogAndroid.saveFile(filename, "application/json", json);
             return;
         }
         const blob = new Blob([json], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "moneyLogExport.json";
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast("Esportazione eseguita con successo","succes");
+        recordBackupExport(false);
+        showToast("Download del backup avviato", "success");
     }catch(err){
         showErrorToast("Errore nell'esportazione dei dati","error")
     }finally{

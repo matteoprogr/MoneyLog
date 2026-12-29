@@ -181,34 +181,42 @@ export function validatePosition(position) {
     };
 }
 
+export function saleNet(sale) {
+    return sale.gross - sale.fees - (sale.taxesWithheld === false ? 0 : (sale.taxes ?? 0));
+}
+
+export function saleResult(sale) {
+    return sale.cost === null ? null : sale.gross - sale.fees - (sale.taxes ?? 0) - sale.cost;
+}
+
 export function saleCreditCents(sale, currency) {
     if (!sale.credit) return null;
-    return sale.credit.euroCents ?? Math.round((sale.gross - sale.fees) *
+    return sale.credit.euroCents ?? Math.round(saleNet(sale) *
         (currency === 'EUR' ? 1 : sale.rate ?? NaN) * 100);
 }
 
 function validateSales(sales, unit, currency) {
     if (!Array.isArray(sales)) throw new Error('Storico vendite non valido.');
     const ids = new Set();
-    return sales.map(({ id, date, quantity, gross, fees, cost, rate, remainingValue, estimated, credit = null }) => {
+    return sales.map(({ id, date, quantity, gross, fees, taxes = 0, taxesWithheld = true, cost, rate, remainingValue, estimated, credit = null }) => {
         if (typeof id !== 'string' || !id || ids.has(id) || !validDate(date) || date > localDate() ||
-            !nonNegative(gross) || !nonNegative(fees) ||
+            !nonNegative(gross) || !nonNegative(fees) || !nonNegative(taxes) || typeof taxesWithheld !== 'boolean' ||
             (cost !== null && !nonNegative(cost)) ||
             (rate !== null && (!Number.isFinite(rate) || rate <= 0)) ||
             (unit === 'total' ? quantity !== null || !nonNegative(remainingValue) :
                 !Number.isFinite(quantity) || quantity <= 0 || remainingValue !== null)) {
-            throw new Error('Controlla data, quantità, incasso, commissioni e costo attribuito.');
+            throw new Error('Controlla data, quantità, incasso, commissioni, imposte e costo attribuito.');
         }
         ids.add(id);
-        const cents = saleCreditCents({ credit, gross, fees, rate }, currency);
+        const cents = saleCreditCents({ credit, gross, fees, taxes, taxesWithheld, rate }, currency);
         if (credit !== null && (typeof credit.accountId !== 'string' || !credit.accountId ||
             !validDate(credit.date) || credit.date < date ||
             !validTimestamp(credit.insertedAt) ||
             (credit.euroCents !== null && (currency === 'EUR' || !Number.isSafeInteger(credit.euroCents))) ||
-            !Number.isSafeInteger(cents) || cents < 0 || gross < fees)) {
+            !Number.isSafeInteger(cents) || cents < 0 || saleNet({ gross, fees, taxes, taxesWithheld }) < -1e-8)) {
             throw new Error('Controlla conto, data e importo dell’accredito.');
         }
-        return { id, date, quantity, gross, fees, cost, rate, remainingValue, estimated: estimated === true,
+        return { id, date, quantity, gross, fees, taxes, taxesWithheld, cost, rate, remainingValue, estimated: estimated === true,
             credit: credit && { accountId: credit.accountId, date: credit.date, insertedAt: credit.insertedAt, euroCents: credit.euroCents } };
     });
 }
